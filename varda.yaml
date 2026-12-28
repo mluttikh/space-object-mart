@@ -1,0 +1,9 @@
+name: space-object-mart
+title: Space object mart
+description: "Satellites, rocket stages and debris: which launch brought them to space, who they belong to, and what became of them. Made from the open catalogue GCAT."
+version: 0.1.0
+# Where the workflow in .github publishes the website.
+site: https://mluttikh.github.io/space-object-mart/
+generators:
+  bindings:
+    repository: https://github.com/mluttikh/space-object-mart
