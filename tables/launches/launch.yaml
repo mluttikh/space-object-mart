@@ -1,0 +1,33 @@
+fact: Launch
+description: >-
+  A launch of a rocket, also of the many that never meant to stay in space. A
+  rocket that blew up on the ground before its launch isn't here.
+fact_type: transaction
+grain: one row per launch
+grain_columns: [launch_designation]
+means: spaceo:Launch
+dimensions:
+  launched_on: {to: Date, means: spaceo:happenedOn, description: "The first day of the month, quarter or year if only that is known."}
+  site: {to: LaunchSite, required: false, means: spaceo:launchedFrom, description: Empty where GCAT is only guessing.}
+  vehicle_type: {to: LaunchVehicleType, means: spaceo:builtTo, description: The design of the rocket.}
+degenerate_dimensions:
+  launch_designation: {type: text(20), means: spaceo:launchDesignation, description: "As in 1957 ALP or 1998-067."}
+  vehicle_number:
+    type: text(120)
+    required: true
+    means: spaceo:launchedWith
+    determines: [vehicle_type]
+    description: The rocket, by its type and the launch. GCAT's serial numbers aren't unique.
+  launch_kind: {type: LaunchKind, required: true}
+  launch_outcome: {type: LaunchOutcome, required: true, means: spaceo:hasOutcome}
+  launched_known_to: {type: DatePrecision, required: true, means: spaceo:dateKnownToThe}
+measures:
+  success_share:
+    type: decimal(4,3)
+    unit: ratio
+    additivity: non_additive
+    minimum: 0
+    maximum: 1
+    required: false
+    means: {wanted: How much of what a launch had to do succeeded}
+    description: 1 for a success and 0 for a failure, unless GCAT gives a part. Empty if the outcome isn't known.

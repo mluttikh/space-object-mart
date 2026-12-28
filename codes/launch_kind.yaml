@@ -1,0 +1,15 @@
+codes: LaunchKind
+description: What a launch was for, by the first letter of its code in GCAT.
+values:
+  O: {title: Orbital, means: space:orbital-launch}
+  D: {title: Deep space, means: {broad: space:orbital-launch}}
+  N: Nearly orbital
+  S: {title: Suborbital, means: space:suborbital-launch}
+  Y: {title: Suborbital with people aboard, means: {broad: space:suborbital-launch}}
+  M: {title: Missile, means: {broad: space:suborbital-launch}}
+  L: {title: Missile on a high path, means: {broad: space:suborbital-launch}}
+  R: {title: Test of a re-entry, means: {broad: space:suborbital-launch}}
+  T: Test rocket
+  A: Rocket that stays in the air
+  H: Sounding rocket to great height
+  X: Launch from another world

@@ -1,0 +1,14 @@
+dimension: Date
+description: The calendar, one row per day from the first to the last date in the mart.
+scd_type: 0
+means: {nothing: out_of_scope}
+natural_key: calendar_date
+attributes:
+  calendar_date: {type: date, description: The day this row describes.}
+  calendar_year: {type: integer, required: true}
+  calendar_month: {type: text(7), required: true, description: "The month with its year, as in 2025-10."}
+  day_of_week: {type: text(9), required: true, description: "The day's English name, as in Monday."}
+  is_weekend: {type: boolean, required: true, description: Whether it is a Saturday or a Sunday.}
+  date_key: {description: "The day as a number, as in 20251031."}
+hierarchies:
+  calendar: {path: calendar_year > calendar_month > calendar_date, strict: true}

@@ -1,0 +1,16 @@
+codes: PhaseEnd
+description: The event that ended a phase.
+values:
+  decayed: {title: Came down by itself, means: {broad: space:re-entry}}
+  deorbited: {title: Was brought down, means: {broad: space:re-entry}}
+  landed: {title: Landed, means: {broad: space:re-entry}}
+  docked: {title: "Docked, or was caught", means: {close: space:docking}}
+  undocked: {title: Undocked, means: space:undocking}
+  released: {title: Was released, means: space:separation}
+  exploded: {title: Broke up, means: space:break-up}
+  collided: {title: Hit something, means: space:collision}
+  moved: {title: Moved inside or between ships}
+  renamed: {title: Got another name or owner}
+  left: {title: Left the Earth}
+  flew_again: {title: Flew again under another number, means: space:reflight}
+  error: {title: Never existed}

@@ -3,5 +3,13 @@
 /public/
 # Where the vocabulary's editor is on this computer (varda edit)
 /varda.local.yaml
-# The files of GCAT
+
+/out/
+.venv/
+__pycache__/
+/build/
+/dist/
+*.duckdb
+.ruff_cache/
+.pytest_cache/
 /data/

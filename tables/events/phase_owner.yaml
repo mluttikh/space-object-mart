@@ -1,0 +1,10 @@
+fact: PhaseOwner
+description: Who an object belongs to during a phase. Some belong to two or three organizations together.
+fact_type: factless
+grain: one row per phase per owner
+grain_columns: [phase_code, owner]
+means: spaceo:belongsTo
+dimensions:
+  owner: {to: Organization}
+degenerate_dimensions:
+  phase_code: {type: text(20), means: dcterms:identifier}

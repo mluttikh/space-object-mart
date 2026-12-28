@@ -1,0 +1,6 @@
+codes: LaunchOutcome
+description: How a launch turned out. It is about the rocket, and not about what it carried.
+values:
+  S: {title: Success, means: spaceid:success}
+  F: {title: Failure, means: spaceid:failure}
+  U: Not known

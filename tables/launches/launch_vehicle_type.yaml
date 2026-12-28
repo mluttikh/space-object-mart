@@ -1,0 +1,10 @@
+dimension: LaunchVehicleType
+description: A design of rocket that many were built to, such as Falcon 9.
+scd_type: 1
+means: spaceo:LaunchVehicleType
+natural_key: vehicle_type_name
+attributes:
+  vehicle_type_name: {type: text(80), means: dcterms:title}
+  vehicle_family: {type: text(80), required: true}
+hierarchies:
+  family: {path: vehicle_family > vehicle_type_name, strict: true}

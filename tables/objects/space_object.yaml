@@ -1,0 +1,13 @@
+dimension: SpaceObject
+description: >-
+  A satellite, a rocket stage, or a piece of one. A ship that flew again is one
+  row, as far as its serial number tells.
+scd_type: 1
+means: spaceo:SpaceObject
+natural_key: object_code
+attributes:
+  object_code: {type: text(12), means: dcterms:identifier, description: "The number of its first entry in GCAT, as in S25544."}
+  object_name: {type: name, required: true, means: dcterms:title, description: "In its first entry. A ship that flew again has its serial number, as in OV-102."}
+  object_kind: {type: ObjectKind, required: true}
+  has_crew_space: {type: boolean, required: true, description: Whether people were aboard at a launch.}
+  is_station_module: {type: boolean, required: true, description: "Whether it is a space station, or a module of one."}

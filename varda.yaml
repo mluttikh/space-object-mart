@@ -1,9 +1,45 @@
 name: space-object-mart
 title: Space object mart
-description: "Satellites, rocket stages and debris: which launch brought them to space, who they belong to, and what became of them. Made from the open catalogue GCAT."
+description: >-
+  Satellites, rocket stages and debris: which launch brought them to space, who
+  they belong to, and what became of them. Made from the open catalogue GCAT.
 version: 0.1.0
 # Where the workflow in .github publishes the website.
 site: https://mluttikh.github.io/space-object-mart/
+sources:
+  - title: "GCAT, release 1.8.9 (J. McDowell)"
+    url: https://planet4589.org/space/gcat
+
+types:
+  name: text(300)
+
+rules:
+  # Most empty dimensions here are facts: an object in free flight is attached to nothing.
+  severity: {V408: info}
+
+requirements:
+  table: {description: required, means: required}
+  measures: {unit: required, description: required, means: required}
+
+options:
+  dialect: duckdb
+  schema: mart
+  constraints: asserted
+
+output:
+  sqlalchemy: src/space_object_mart/schema/tables.py
+  sql: src/space_object_mart/schema/mart.sql
+  comments: src/space_object_mart/schema/comments.sql
+  assertions: src/space_object_mart/schema/assertions.sql
+  expectations: src/space_object_mart/schema/expectations.sql
+  hints: src/space_object_mart/schema/hints.sql
+  binding_assertions: src/space_object_mart/schema/binding_assertions.sql
+
 generators:
+  r2rml: {rows: https://mluttikh.github.io/space-object-mart/id/}
   bindings:
     repository: https://github.com/mluttikh/space-object-mart
+
+vocabulary:
+  standard: [dcterms]
+  pinned: {space: meaning/space-unreleased.digest.json}

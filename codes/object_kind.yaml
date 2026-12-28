@@ -1,0 +1,7 @@
+codes: ObjectKind
+description: What an object is, by the first letter that GCAT gives it.
+values:
+  P: {title: Satellite, means: {close: space:satellite}, description: "GCAT's payloads. Ships, stations and test loads count too."}
+  R: {title: Rocket stage, means: space:rocket-stage}
+  C: {title: Component, means: space:component}
+  D: {title: Fragment, means: space:fragment}

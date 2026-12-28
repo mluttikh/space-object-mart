@@ -1,0 +1,7 @@
+codes: WorkingState
+description: Whether a satellite still works, as far as GCAT knows.
+values:
+  working: Still working
+  stopped: Stopped working
+  unknown: Not known
+  never: {title: Never worked, description: "A rocket stage, component or fragment."}

@@ -1,0 +1,11 @@
+dimension: LaunchSite
+description: A place that rockets are launched from. A site that got another name is one row, with its latest name.
+scd_type: 1
+means: spaceo:LaunchSite
+natural_key: site_code
+attributes:
+  site_code: {type: text(12), means: dcterms:identifier, description: "The code that GCAT has for all names of the site together, as in GIK-5."}
+  site_name: {type: name, required: true, means: dcterms:title}
+  short_name: {type: text(60), required: true, description: "As in Baykonur or Plesetsk. Two sites can have the same one."}
+  other_names: {type: text(4000), means: {close: spaceo:knownAs}, description: "Earlier names, with a bar between them."}
+  state_code: {type: text(8), description: "GCAT's code of the country, as in US."}

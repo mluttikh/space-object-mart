@@ -1,0 +1,17 @@
+fact: BreakUp
+description: >-
+  An object that fell apart and left fragments, as far as the catalogue has
+  those. Two objects that hit each other are two rows.
+fact_type: transaction
+grain: one row per object per moment at which fragments came from it
+grain_columns: [break_up_code]
+means: spaceo:BreakUp
+dimensions:
+  object: {to: SpaceObject, required: false, means: spaceo:happenedTo, description: What fell apart. Empty if it has no entry in the standard catalogue.}
+  happened_on: {to: Date, required: false, means: spaceo:happenedOn}
+degenerate_dimensions:
+  break_up_code: {type: text(40), means: dcterms:identifier, description: "The number of what fell apart, and when, as in S25730 2007 Jan 11 2228."}
+  happened_known_to: {type: DatePrecision, means: spaceo:dateKnownToThe}
+measures:
+  number_of_fragments:
+    {type: integer, unit: count, additivity: additive, minimum: 1, means: {nothing: technical}, description: The fragments with an entry in the catalogue. There are always more that are too small to follow.}

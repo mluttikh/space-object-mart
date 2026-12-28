@@ -1,0 +1,28 @@
+fact: Phase
+description: >-
+  A period in which an object stays in the same state, such as in free flight or
+  docked. A phase without an end is what the object does now.
+fact_type: accumulating_snapshot
+grain: one row per phase of an entry in the catalogue
+grain_columns: [phase_code]
+means: spaceo:Phase
+dimensions:
+  object: {to: SpaceObject, means: spaceo:phaseOf}
+  attached_to: {to: SpaceObject, required: false, means: spaceo:attachedTo, description: "Empty in free flight, and if what it is attached to has no entry in the standard catalogue."}
+  station: {to: SpaceObject, required: false, means: {related: spaceo:attachedTo}, description: "The first module of the space station that attached_to is a part of, so Zarya for the International Space Station."}
+  began_on: {to: Date, required: false, means: spaceo:beginsOn, description: "The first day of the month, quarter or year if only that is known."}
+  ended_on: {to: Date, required: false, means: spaceo:endsOn, description: Empty if the phase still goes on.}
+degenerate_dimensions:
+  phase_code: {type: text(20), means: dcterms:identifier, description: "The number in the catalogue with the number of the phase, as in S00046-2."}
+  catalogue_number: {type: text(12), required: true, description: The entry in the catalogue that the phase belongs to.}
+  phase_number: {type: integer, required: true, minimum: 1, description: The first phase of an entry is 1.}
+  is_attached: {type: boolean, required: true, description: Whether the object is attached to or inside another one.}
+  is_current: {type: boolean, required: true, description: Whether the phase still goes on. The object is then in orbit around the Earth.}
+  ended_with: {type: PhaseEnd, means: {close: spaceo:endsWith}, description: Empty if the phase still goes on.}
+  orbit_type: {type: OrbitTypeCode, means: {related: spaceo:hasOrbitType}, description: Of the orbit that GCAT gives for the phase.}
+  began_known_to: {type: DatePrecision, means: {close: spaceo:dateKnownToThe}, description: Of began_on.}
+  ended_known_to: {type: DatePrecision, means: {close: spaceo:dateKnownToThe}, description: Of ended_on.}
+measures:
+  perigee: {type: integer, unit: km, additivity: non_additive, required: false, means: {wanted: The height of the lowest point of an orbit above the surface of the Earth}, description: Below 0 for a path that ends on the ground.}
+  apogee: {type: integer, unit: km, additivity: non_additive, required: false, means: {wanted: The height of the highest point of an orbit above the surface of the Earth}, description: Empty if GCAT has none.}
+  inclination: {type: "decimal(6,2)", unit: deg, additivity: non_additive, required: false, minimum: 0, maximum: 180, means: {wanted: The angle between an orbit and the equator}, description: 0 stays above the equator.}

@@ -1,0 +1,3 @@
+codes: DatePrecision
+description: How precise a date is. Where only the month is known, the date is the first day of it.
+values: {day: Day, month: Month, quarter: Quarter, year: Year, decade: Decade}
