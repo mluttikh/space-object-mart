@@ -13,7 +13,11 @@ import polars as pl
 if TYPE_CHECKING:
     from pathlib import Path
 
-FILES = ("satcat", "auxcat", "ecat", "psatcat", "launch", "lv", "orgs", "sites")
+#: The numbers from 100,000 are in files of their own.
+FILES = (
+    "satcat", "satcat100k", "auxcat", "ecat", "psatcat", "psatcat100k",
+    "launch", "lv", "orgs", "sites",
+)  # fmt: skip
 _MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 _DATE = r"^(\d{4})(s)?(?: (?:Q([1-4])|([A-Za-z]{3}))(?: +(\d{1,2})(?: |$|\?|\.))?)?"
 

@@ -39,7 +39,7 @@ _AGAIN = {
 def frames(gcat: Mapping[str, pl.DataFrame]) -> dict[str, pl.DataFrame]:
     """Make a frame for each table."""
     objects = _objects_of(gcat)
-    entries = _entries(objects, gcat["psatcat"])
+    entries = _entries(objects, pl.concat([gcat["psatcat"], gcat["psatcat100k"]]))
     phases = _phases(objects, gcat["ecat"], entries)
     out = {
         "dim_space_object": _objects(entries),
@@ -79,8 +79,14 @@ def _objects_of(gcat: Mapping[str, pl.DataFrame]) -> pl.DataFrame:
     """Put the two lists of objects together, without what GCAT says was never an object."""
     both = pl.concat([
         gcat["satcat"].with_columns(catalogue=pl.lit("standard")),
+        gcat["satcat100k"].with_columns(catalogue=pl.lit("standard")),
         gcat["auxcat"].with_columns(catalogue=pl.lit("auxiliary")),
     ])  # fmt: skip
+    # A later phase of an object that isn't in a list means that a list isn't complete.
+    later = gcat["ecat"].filter(pl.col("jcat").str.starts_with("S"))["jcat"]
+    if lost := sorted(set(later) - set(both["jcat"])):
+        msg = f"ecat has {len(lost)} objects that are in no list, such as {lost[0]}"
+        raise SourceError(msg)
     return (
         both.drop("line")
         .with_row_index("line")

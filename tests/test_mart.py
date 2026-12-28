@@ -19,6 +19,11 @@ S4	1982-001	1981-001Z	P	Small	-	-	S3*	1982 Feb	-	O	C	1	-20	Inf	51.6	LEO/I
 S5	1981-001	1981-001B	D  W	Bit 1	-	-	S4	1983 Q3?	-	O	-	-	500	510	51.6	LEO/I
 S6	1981-001	1981-001C	D  W	Bit 2	-	-	S4	1983 Q3?	1990s?	R	-	-	500	510	51.6	LEO/I
 S7	1981-001	1981-001D	Z	Ghost	-	-	S4	1983	1983	ERR	-	-	500	510	51.6	LEO/I"""
+SATCAT100K = (
+    SATCAT.split("\n", maxsplit=1)[0]
+    + """
+S100001	1982-001	1982-001B	P	Late	-	-	R4	1982 Feb	-	O	B2	2	-	-	-	-"""
+)
 AUXCAT = (
     SATCAT.split("\n", maxsplit=1)[0]
     + """
@@ -35,7 +40,9 @@ S2	PA	S1	1981 May  9	1981 May 10	L	C	300	310	51.6	LLEO/I
 A9	PH H-S	S1	1981 May  9	1981 May 10	L	C	300	310	51.6	LLEO/I"""
 FILES = {
     "satcat": SATCAT,
+    "satcat100k": SATCAT100K,
     "auxcat": AUXCAT,
+    "psatcat100k": "#JCAT	TOp	TDate\nS100001	*	*",
     "ecat": ECAT,
     "psatcat": "#JCAT	TOp	TDate\nS1	*	*\nS4	1984 Dec	1984 Dec 31",
     "launch": """#Launch_Tag	Launch_Date	LV_Type	Launch_Site	LaunchCode
@@ -71,9 +78,9 @@ def rows(con, query):
 
 def test_every_table_has_its_rows(con):
     counts = {n: con.execute(f"SELECT count(*) FROM {n}").fetchone()[0] for n in metadata.tables}
-    assert counts["mart.fct_catalogue_entry"] == 9
-    assert counts["mart.dim_space_object"] == 8
-    assert counts["mart.fct_phase"] == 12
+    assert counts["mart.fct_catalogue_entry"] == 10
+    assert counts["mart.dim_space_object"] == 9
+    assert counts["mart.fct_phase"] == 13
     assert counts["mart.fct_launch"] == 3
 
 
@@ -148,14 +155,11 @@ def test_the_answers(con):
         for i, q in enumerate(answers.QUESTIONS)
     }
     everything = list(found.values())
-    assert everything[0] == [(6, 5, 1)]
+    assert everything[0] == [(7, 6, 1)]
     assert everything[1] == [("Small", dt.date(1983, 7, 1), 1, 2)]
     assert [r[0] for r in everything[4]] == ["S4"]
-    assert everything[7] == [("stopped", 1), ("working", 1)] or everything[7] == [
-        ("working", 1),
-        ("stopped", 1),
-    ]
-    assert everything[8] == [("Low Earth orbit", 3, 0.667)]
+    assert everything[7] == [("working", 2), ("stopped", 1)]
+    assert everything[8] == [("Low Earth orbit", 3, 0.667), (None, 1, 0.0)]
     assert everything[9] == [("Small", "Cee", dt.date(1983, 3, 1))]
 
 
@@ -211,3 +215,13 @@ def test_a_station_has_the_name_of_its_first_module(con):
         JOIN mart.dim_space_object s ON s.space_object_key = station_key""",
     )
     assert sorted(found) == [("Mir", "Mir"), ("Port", "Mir")]
+
+
+def test_a_list_that_is_not_complete_stops_the_build(tmp_path):
+    for name, text in FILES.items():
+        (tmp_path / f"{name}.tsv").write_text(text)
+    lines = FILES["ecat"].split("\n")
+    more = [*lines, lines[1].replace("A1", "S100002", 1)]
+    (tmp_path / "ecat.tsv").write_text("\n".join(more))
+    with pytest.raises(source.SourceError, match="S100002"):
+        build.build(tmp_path, tmp_path / "test.duckdb")

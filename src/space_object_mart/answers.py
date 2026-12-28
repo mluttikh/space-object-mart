@@ -89,7 +89,7 @@ QUESTIONS = (
         JOIN mart.fct_launch l USING (launch_designation)
         WHERE e.catalogue = 'standard'
             AND NOT starts_with(e.piece_designation, e.launch_designation)
-        ORDER BY e.catalogue_number DESC
+        ORDER BY length(e.catalogue_number) DESC, e.catalogue_number DESC
         """,
         "Only the objects whose piece designation names another launch. For all the others the two"
         " are the same.",
