@@ -34,6 +34,11 @@ class DatePrecision(enum.StrEnum):
     decade = "decade"
 
 
+class CatalogueCode(enum.StrEnum):
+    standard = "standard"
+    auxiliary = "auxiliary"
+
+
 class WorkingState(enum.StrEnum):
     working = "working"
     stopped = "stopped"
@@ -425,8 +430,9 @@ dim_space_object = sa.Table(
         },
     ),
     comment=(
-        "A satellite, a rocket stage, or a piece of one. A ship that flew "
-        "again is one row, as far as its serial number tells."
+        "A satellite, a rocket stage, or a piece of one, also if it never came "
+        "loose. A ship that flew again is one row, as far as its serial number "
+        "tells."
     ),
     info={
         "role": "DIMENSION",
@@ -444,10 +450,7 @@ fct_break_up = sa.Table(
         "object_key",
         sa.Integer(),
         nullable=True,
-        comment=(
-            "What fell apart. Empty if it has no entry in the standard "
-            "catalogue."
-        ),
+        comment="What fell apart. Empty if it is in neither catalogue.",
         info={
             "role": "FOREIGN_KEY",
             "references": "SpaceObject",
@@ -553,8 +556,8 @@ fct_catalogue_entry = sa.Table(
         sa.Integer(),
         nullable=True,
         comment=(
-            "What it came loose from. Empty if that has no entry in the "
-            "standard catalogue, which is so for most satellites: see "
+            "What it came loose from. Empty if that is in neither catalogue, "
+            "such as a rocket stage that never reached an orbit: see "
             "came_from_number."
         ),
         info={
@@ -601,12 +604,22 @@ fct_catalogue_entry = sa.Table(
         },
     ),
     sa.Column(
+        "catalogue",
+        sa.String(9),
+        nullable=False,
+        info={
+            "role": "DEGENERATE_DIMENSION",
+            "codes": "CatalogueCode",
+        },
+    ),
+    sa.Column(
         "launch_designation",
         sa.String(20),
         nullable=False,
         comment=(
             "The launch that brought it to space. The piece designation can "
-            "name another one."
+            "name another one. For some parts in the auxiliary catalogue GCAT "
+            "has a code here that is no launch."
         ),
         info={
             "role": "DEGENERATE_DIMENSION",
@@ -626,7 +639,7 @@ fct_catalogue_entry = sa.Table(
         nullable=True,
         comment=(
             "GCAT's number of what it came loose from, also when that is in "
-            "another of its catalogues."
+            "neither catalogue."
         ),
         info={
             "role": "DEGENERATE_DIMENSION",
@@ -665,15 +678,19 @@ fct_catalogue_entry = sa.Table(
         },
     ),
     comment=(
-        "What GCAT's standard catalogue says about one object during one "
-        "flight. A ship that flew twice has two entries."
+        "What GCAT says about one object during one flight. A ship that flew "
+        "twice has two entries. Take catalogue = 'standard' to count what "
+        "others count: the auxiliary catalogue has the parts that never got a "
+        "number of their own."
     ),
     info={
         "role": "FACT",
         "grain": ["catalogue_number"],
         "unique_keys": [["catalogue_number"]],
-        "codes_unenforced": ["working_state"],
-        "grain_statement": "one row per number in the standard catalogue",
+        "codes_unenforced": ["catalogue", "working_state"],
+        "grain_statement": (
+            "one row per number in the standard or the auxiliary catalogue"
+        ),
         "fact_type": "ACCUMULATING_SNAPSHOT",
     },
 )
@@ -824,8 +841,8 @@ fct_phase = sa.Table(
         sa.Integer(),
         nullable=True,
         comment=(
-            "Empty in free flight, and if what it is attached to has no entry "
-            "in the standard catalogue."
+            "Empty in free flight, and if what it is attached to is in neither "
+            "catalogue."
         ),
         info={
             "role": "FOREIGN_KEY",

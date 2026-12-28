@@ -316,6 +316,17 @@ WHERE "src"."went_silent_on_key" IS NOT NULL
   AND "tgt"."date_key" IS NULL
 HAVING count(*) > 0;
 
+-- fct_catalogue_entry: catalogue holds only codes of CatalogueCode.
+-- Each row is another value. Correct it, or add it to the
+-- list: in the vocabulary, if that is where the codes are.
+SELECT "catalogue", count(*) AS "row_count"
+FROM "mart"."fct_catalogue_entry"
+WHERE "catalogue" IS NOT NULL
+  AND "catalogue" NOT IN (
+      'standard',
+      'auxiliary')
+GROUP BY "catalogue";
+
 -- fct_catalogue_entry: working_state holds only codes of WorkingState.
 -- Each row is another value. Correct it, or add it to the
 -- list: in the vocabulary, if that is where the codes are.

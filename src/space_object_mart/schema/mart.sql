@@ -58,8 +58,8 @@ CREATE TABLE "mart"."dim_organization" (
 -- Not enforced here. The loader is trusted to hold:
 --   UNIQUE ("organization_code")
 
--- A satellite, a rocket stage, or a piece of one. A ship that flew again is one
--- row, as far as its serial number tells.
+-- A satellite, a rocket stage, or a piece of one, also if it never came loose.
+-- A ship that flew again is one row, as far as its serial number tells.
 -- Slowly-changing: TYPE_1
 CREATE TABLE "mart"."dim_space_object" (
     "space_object_key" INTEGER PRIMARY KEY,
@@ -95,9 +95,10 @@ CREATE TABLE "mart"."fct_break_up" (
 -- number_of_fragments lies at least 1; this level leaves it to the loader, so
 -- the assertions check it.
 
--- What GCAT's standard catalogue says about one object during one flight. A
--- ship that flew twice has two entries.
--- Grain: one row per number in the standard catalogue
+-- What GCAT says about one object during one flight. A ship that flew twice has
+-- two entries. Take catalogue = 'standard' to count what others count: the
+-- auxiliary catalogue has the parts that never got a number of their own.
+-- Grain: one row per number in the standard or the auxiliary catalogue
 CREATE TABLE "mart"."fct_catalogue_entry" (
     "object_key" INTEGER NOT NULL,
     "separated_on_key" INTEGER,
@@ -105,6 +106,7 @@ CREATE TABLE "mart"."fct_catalogue_entry" (
     "stopped_working_on_key" INTEGER,
     "went_silent_on_key" INTEGER,
     "catalogue_number" VARCHAR(12) NOT NULL,
+    "catalogue" VARCHAR(9) NOT NULL,
     "launch_designation" VARCHAR(20) NOT NULL,
     "piece_designation" VARCHAR(20),
     "came_from_number" VARCHAR(12),
@@ -124,6 +126,8 @@ CREATE TABLE "mart"."fct_catalogue_entry" (
 --           REFERENCES "mart"."dim_date" ("date_key")
 --   FOREIGN KEY ("went_silent_on_key")
 --           REFERENCES "mart"."dim_date" ("date_key")
+-- catalogue holds a code of CatalogueCode; this level leaves it to the loader,
+-- so the assertions check it.
 -- working_state holds a code of WorkingState; this level leaves it to the
 -- loader, so the assertions check it.
 -- mass lies at least 0; this level leaves it to the loader, so the assertions

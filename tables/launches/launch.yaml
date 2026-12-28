@@ -29,5 +29,5 @@ measures:
     minimum: 0
     maximum: 1
     required: false
-    means: {wanted: How much of what a launch had to do succeeded}
+    means: space:success-share
     description: 1 for a success and 0 for a failure, unless GCAT gives a part. Empty if the outcome isn't known.

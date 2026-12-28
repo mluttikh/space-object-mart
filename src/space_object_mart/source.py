@@ -13,7 +13,7 @@ import polars as pl
 if TYPE_CHECKING:
     from pathlib import Path
 
-FILES = ("satcat", "ecat", "psatcat", "launch", "lv", "orgs", "sites")
+FILES = ("satcat", "auxcat", "ecat", "psatcat", "launch", "lv", "orgs", "sites")
 _MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 _DATE = r"^(\d{4})(s)?(?: (?:Q([1-4])|([A-Za-z]{3}))(?: +(\d{1,2})(?: |$|\?|\.))?)?"
 

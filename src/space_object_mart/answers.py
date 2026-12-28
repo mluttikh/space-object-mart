@@ -28,7 +28,7 @@ QUESTIONS = (
         """
         SELECT count(*) AS entries, count(DISTINCT object_key) AS objects,
             count(*) - count(DISTINCT object_key) AS flights_of_a_ship_that_flew_before
-        FROM mart.fct_catalogue_entry
+        FROM mart.fct_catalogue_entry WHERE catalogue = 'standard'
         """,
         "Only the Space Shuttle, Dragon and the X-37B are known by a serial number here.",
     ),
@@ -41,7 +41,9 @@ QUESTIONS = (
         JOIN mart.fct_break_up b USING (break_up_code)
         LEFT JOIN mart.dim_space_object o ON o.space_object_key = b.object_key
         LEFT JOIN mart.dim_date d ON d.date_key = b.happened_on_key
-        WHERE p.is_current GROUP BY ALL ORDER BY still_in_orbit DESC, broke_up LIMIT 10
+        WHERE p.is_current
+            AND e.catalogue = 'standard'
+        GROUP BY ALL ORDER BY still_in_orbit DESC, broke_up LIMIT 10
         """,
         "Only fragments that are large enough to follow.",
     ),
@@ -61,7 +63,7 @@ QUESTIONS = (
             AND (u.calendar_date IS NULL OR u.calendar_date >= DATE '1990-01-01')
         ORDER BY object
         """,
-        "Without the station's own modules.",
+        "Without the station's own modules, and what was attached inside or outside for good.",
     ),
     Question(
         "Which phases did Progress 29 go through, from its launch until now?",
@@ -85,7 +87,8 @@ QUESTIONS = (
         FROM mart.fct_catalogue_entry e
         JOIN mart.dim_space_object o ON o.space_object_key = e.object_key
         JOIN mart.fct_launch l USING (launch_designation)
-        WHERE NOT starts_with(e.piece_designation, e.launch_designation)
+        WHERE e.catalogue = 'standard'
+            AND NOT starts_with(e.piece_designation, e.launch_designation)
         ORDER BY e.catalogue_number DESC
         """,
         "Only the objects whose piece designation names another launch. For all the others the two"
@@ -119,7 +122,9 @@ QUESTIONS = (
         f"""
         SELECT e.working_state, count(*) AS satellites
         FROM {_NOW} JOIN mart.dim_space_object o ON o.space_object_key = e.object_key
-        WHERE p.is_current AND o.object_kind = 'P' GROUP BY ALL ORDER BY satellites DESC
+        WHERE p.is_current
+            AND e.catalogue = 'standard' AND o.object_kind = 'P'
+        GROUP BY ALL ORDER BY satellites DESC
         """,
         "How many, because the list is long.",
     ),
@@ -130,7 +135,8 @@ QUESTIONS = (
         SELECT CASE WHEN p.orbit_type IN ('LLEO', 'LEO') THEN 'Low Earth orbit'
             ELSE p.orbit_type END AS orbit_type, count(*) AS objects,
             round(avg((e.working_state IN ('never', 'stopped'))::INTEGER), 3) AS debris_share
-        FROM {_NOW} WHERE p.is_current GROUP BY ALL ORDER BY objects DESC
+        FROM {_NOW} WHERE p.is_current
+            AND e.catalogue = 'standard' GROUP BY ALL ORDER BY objects DESC
         """,
         "A satellite of which nobody knows whether it works doesn't count as debris.",
     ),
@@ -143,7 +149,8 @@ QUESTIONS = (
         JOIN mart.dim_space_object o ON o.space_object_key = p.object_key
         JOIN mart.fct_phase_owner w USING (phase_code)
         JOIN mart.dim_organization g ON g.organization_key = w.owner_key
-        WHERE p.is_current AND o.object_kind = 'P'
+        WHERE p.is_current
+            AND e.catalogue = 'standard' AND o.object_kind = 'P'
         GROUP BY p.phase_code, o.object_name HAVING count(g.ended_on) = count(*)
         ORDER BY owner_ended_on, satellite
         """,

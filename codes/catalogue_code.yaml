@@ -1,0 +1,5 @@
+codes: CatalogueCode
+description: "GCAT's own lists of what is or was in space."
+values:
+  standard: {title: Standard catalogue, description: Everything with a number in the catalogue of the United States.}
+  auxiliary: {title: Auxiliary catalogue, description: "What has no such number, such as an adapter, a tank or a part that stayed attached."}

@@ -19,14 +19,23 @@ S4	1982-001	1981-001Z	P	Small	-	-	S3*	1982 Feb	-	O	C	1	-20	Inf	51.6	LEO/I
 S5	1981-001	1981-001B	D  W	Bit 1	-	-	S4	1983 Q3?	-	O	-	-	500	510	51.6	LEO/I
 S6	1981-001	1981-001C	D  W	Bit 2	-	-	S4	1983 Q3?	1990s?	R	-	-	500	510	51.6	LEO/I
 S7	1981-001	1981-001D	Z	Ghost	-	-	S4	1983	1983	ERR	-	-	500	510	51.6	LEO/I"""
+AUXCAT = (
+    SATCAT.split("\n", maxsplit=1)[0]
+    + """
+A7	1981-002	1981-002	CX	Adapter	-	-	R3	1981 May  2	-	AO	-	5	300	310	51.6	LLEO/I
+A2	1981-002	1981-002	CXTH C	Ring	-	-	A1	1981 May  5	-	AO	AA	5	300	310	51.6	LLEO/I
+A1	1981-002	1981-002	PXTH M	Port	-	-	S2	1981 May  5	-	AO	AA	5	300	310	51.6	LLEO/I"""
+)
 SAME = "JCAT	Type	Parent	SDate	DDate	Status	Owner	Perigee	Apogee	Inc	OpOrbit"
 ECAT = f"""#{SAME}
+A1	PXTH M	S1	1981 May  6	-	AO	AA	300	310	51.6	LLEO/I
 S2	PH H-S	S1  AL	1981 May  5	1981 May  9	UDK	AA	300	310	51.6	LLEO/I
 S2	PH H-S	S1	1981 May  9	1981 May 10	L	AA	300	310	51.6	LLEO/I
 S2	PA	S1	1981 May  9	1981 May 10	L	C	300	310	51.6	LLEO/I
 A9	PH H-S	S1	1981 May  9	1981 May 10	L	C	300	310	51.6	LLEO/I"""
 FILES = {
     "satcat": SATCAT,
+    "auxcat": AUXCAT,
     "ecat": ECAT,
     "psatcat": "#JCAT	TOp	TDate\nS1	*	*\nS4	1984 Dec	1984 Dec 31",
     "launch": """#Launch_Tag	Launch_Date	LV_Type	Launch_Site	LaunchCode
@@ -62,9 +71,9 @@ def rows(con, query):
 
 def test_every_table_has_its_rows(con):
     counts = {n: con.execute(f"SELECT count(*) FROM {n}").fetchone()[0] for n in metadata.tables}
-    assert counts["mart.fct_catalogue_entry"] == 6
-    assert counts["mart.dim_space_object"] == 5
-    assert counts["mart.fct_phase"] == 8
+    assert counts["mart.fct_catalogue_entry"] == 9
+    assert counts["mart.dim_space_object"] == 8
+    assert counts["mart.fct_phase"] == 12
     assert counts["mart.fct_launch"] == 3
 
 
@@ -177,3 +186,28 @@ def test_a_new_status_stops_the_build(tmp_path):
 def test_a_missing_file(tmp_path):
     with pytest.raises(source.SourceError, match=r"satcat\.tsv"):
         source.read(tmp_path)
+
+
+def test_where_an_object_came_from(con):
+    found = rows(
+        con,
+        """SELECT catalogue_number, catalogue, came_from_number, object_name
+        FROM mart.fct_catalogue_entry
+        LEFT JOIN mart.dim_space_object ON space_object_key = came_from_key
+        WHERE catalogue_number IN ('S2', 'S4', 'A7') ORDER BY 1""",
+    )
+    assert found == [
+        ("A7", "auxiliary", "R3", None),
+        ("S2", "standard", "A7", "Adapter"),
+        ("S4", "standard", "S3", "OV-102"),
+    ]
+
+
+def test_a_station_has_the_name_of_its_first_module(con):
+    found = rows(
+        con,
+        """SELECT DISTINCT a.object_name, s.object_name FROM mart.fct_phase
+        JOIN mart.dim_space_object a ON a.space_object_key = attached_to_key
+        JOIN mart.dim_space_object s ON s.space_object_key = station_key""",
+    )
+    assert sorted(found) == [("Mir", "Mir"), ("Port", "Mir")]

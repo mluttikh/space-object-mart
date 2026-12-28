@@ -7,7 +7,7 @@ grain: one row per object per moment at which fragments came from it
 grain_columns: [break_up_code]
 means: spaceo:BreakUp
 dimensions:
-  object: {to: SpaceObject, required: false, means: spaceo:happenedTo, description: What fell apart. Empty if it has no entry in the standard catalogue.}
+  object: {to: SpaceObject, required: false, means: spaceo:happenedTo, description: What fell apart. Empty if it is in neither catalogue.}
   happened_on: {to: Date, required: false, means: spaceo:happenedOn}
 degenerate_dimensions:
   break_up_code: {type: text(40), means: dcterms:identifier, description: "The number of what fell apart, and when, as in S25730 2007 Jan 11 2228."}

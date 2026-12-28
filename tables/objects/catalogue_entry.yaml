@@ -1,26 +1,28 @@
 fact: CatalogueEntry
 description: >-
-  What GCAT's standard catalogue says about one object during one flight. A ship
-  that flew twice has two entries.
+  What GCAT says about one object during one flight. A ship that flew twice has
+  two entries. Take catalogue = 'standard' to count what others count: the
+  auxiliary catalogue has the parts that never got a number of their own.
 fact_type: accumulating_snapshot
-grain: one row per number in the standard catalogue
+grain: one row per number in the standard or the auxiliary catalogue
 grain_columns: [catalogue_number]
 means: spaceo:CatalogueEntry
 dimensions:
   object: {to: SpaceObject, means: spaceo:describesObject}
   separated_on: {to: Date, required: false, description: "When it came loose from what carried it, so when it began to be an object of its own."}
-  came_from: {to: SpaceObject, required: false, means: {related: spaceo:cameFrom}, description: "What it came loose from. Empty if that has no entry in the standard catalogue, which is so for most satellites: see came_from_number."}
+  came_from: {to: SpaceObject, required: false, means: {related: spaceo:cameFrom}, description: "What it came loose from. Empty if that is in neither catalogue, such as a rocket stage that never reached an orbit: see came_from_number."}
   stopped_working_on: {to: Date, required: false, means: {related: spaceo:stoppedWorkingAt}, description: "Only for satellites. The first day of the month or year if only that is known."}
   went_silent_on: {to: Date, required: false, means: {related: spaceo:wentSilentAt}, description: Only for satellites.}
 degenerate_dimensions:
   catalogue_number: {type: text(12), means: spaceo:catalogueNumber, description: "GCAT's number, as in S00001."}
+  catalogue: {type: CatalogueCode, required: true, means: spaceo:inCatalogue}
   launch_designation:
     type: text(20)
     required: true
     means: spaceo:aboutFlight
-    description: The launch that brought it to space. The piece designation can name another one.
+    description: The launch that brought it to space. The piece designation can name another one. For some parts in the auxiliary catalogue GCAT has a code here that is no launch.
   piece_designation: {type: text(20), means: spaceo:pieceDesignation}
-  came_from_number: {type: text(12), description: "GCAT's number of what it came loose from, also when that is in another of its catalogues."}
+  came_from_number: {type: text(12), description: "GCAT's number of what it came loose from, also when that is in neither catalogue."}
   break_up_code: {type: text(40), description: "The break-up that a fragment came from. Empty for anything else."}
   working_state: {type: WorkingState, required: true}
 measures:
@@ -30,5 +32,5 @@ measures:
     unit: kg
     additivity: additive
     required: false
-    means: {wanted: The mass of a space object when its flight in space begins}
+    means: space:initial-mass
     description: At launch. Empty if GCAT has none, or 0. Many are estimates.

@@ -20,7 +20,7 @@ ATTACHED = (
 #: Without an end the phase still goes on, and a status says how. O, OX and AO are only that.
 ENDS = {
     "R": "decayed", "AR": "decayed", "AR IN": "decayed", "S": "decayed", "AS": "decayed",
-    "D": "deorbited", "L": "landed", "AL": "landed", "AL IN": "landed",
+    "D": "deorbited", "L": "landed", "LF": "landed", "AL": "landed", "AL IN": "landed",
     "DK": "docked", "GRP": "docked", "UDK": "undocked", "REL": "released",
     "E": "exploded", "C": "collided", "N": "renamed", "NA": "renamed", "LEASE": "renamed",
     "ATT": "moved", "TFR": "moved", "TFR E": "moved", "TFR IN": "moved",
@@ -38,14 +38,15 @@ _AGAIN = {
 
 def frames(gcat: Mapping[str, pl.DataFrame]) -> dict[str, pl.DataFrame]:
     """Make a frame for each table."""
-    entries = _entries(gcat["satcat"], gcat["psatcat"])
-    phases = _phases(gcat["satcat"], gcat["ecat"], entries)
+    objects = _objects_of(gcat)
+    entries = _entries(objects, gcat["psatcat"])
+    phases = _phases(objects, gcat["ecat"], entries)
     out = {
         "dim_space_object": _objects(entries),
         "fct_catalogue_entry": entries.select(
-            "catalogue_number", "object", "separated_on", "came_from", "stopped_working_on",
-            "went_silent_on", "launch_designation", "piece_designation", "came_from_number",
-            "break_up_code", "working_state", "mass",
+            "catalogue_number", "catalogue", "object", "separated_on", "came_from",
+            "stopped_working_on", "went_silent_on", "launch_designation", "piece_designation",
+            "came_from_number", "break_up_code", "working_state", "mass",
         ),
         "fct_break_up": _break_ups(entries),
         "fct_phase": phases.drop("owner"),
@@ -74,12 +75,20 @@ def _number(column: str) -> pl.Expr:
     return pl.col(column).str.extract(_NUMBER)
 
 
-def _known(satcat: pl.DataFrame) -> pl.DataFrame:
-    """Leave out the entries that GCAT says were never an object."""
-    return satcat.filter(pl.col("type").str.slice(0, 1).is_in(["P", "C", "R", "D"]))
+def _objects_of(gcat: Mapping[str, pl.DataFrame]) -> pl.DataFrame:
+    """Put the two lists of objects together, without what GCAT says was never an object."""
+    both = pl.concat([
+        gcat["satcat"].with_columns(catalogue=pl.lit("standard")),
+        gcat["auxcat"].with_columns(catalogue=pl.lit("auxiliary")),
+    ])  # fmt: skip
+    return (
+        both.drop("line")
+        .with_row_index("line")
+        .filter(pl.col("type").str.slice(0, 1).is_in(["P", "C", "R", "D"]))
+    )
 
 
-def _entries(satcat: pl.DataFrame, psatcat: pl.DataFrame) -> pl.DataFrame:
+def _entries(listed: pl.DataFrame, psatcat: pl.DataFrame) -> pl.DataFrame:
     kind = pl.col("type").str.slice(0, 1)
     number = pl.coalesce(
         pl.when((pl.col("bus") == bus) & (kind == "P")).then(pl.col("plname").str.extract(pattern))
@@ -89,7 +98,7 @@ def _entries(satcat: pl.DataFrame, psatcat: pl.DataFrame) -> pl.DataFrame:
         "jcat", "top",
         stopped_working_on=day("top"), went_silent_on=day("tdate"),
     )  # fmt: skip
-    frame = _known(satcat).join(satellites, on="jcat", how="left", maintain_order="left")
+    frame = listed.join(satellites, on="jcat", how="left", maintain_order="left")
     frame = frame.with_columns(serial=number, kind=kind).with_columns(
         object=pl.when(pl.col("serial").is_null())
         .then("jcat")
@@ -128,12 +137,12 @@ def _is_module() -> pl.Expr:
     return (pl.col("type").str.slice(0, 1) == "P") & (pl.col("type").str.slice(5, 1) == "M")
 
 
-def _phases(satcat: pl.DataFrame, ecat: pl.DataFrame, entries: pl.DataFrame) -> pl.DataFrame:
-    same = [c for c in satcat.columns if c in ecat.columns]
+def _phases(listed: pl.DataFrame, ecat: pl.DataFrame, entries: pl.DataFrame) -> pl.DataFrame:
+    same = [c for c in listed.columns if c in ecat.columns]
     # The main list has the first phase of everything, and the other one the later phases.
     # A row of type PA says again what another row says, for a second owner.
     rows = pl.concat([
-        _known(satcat).select(same).with_columns(later=pl.lit(False)),
+        listed.select(same).with_columns(later=pl.lit(False)),
         ecat.select(same).with_columns(later=pl.lit(True)).filter(
             pl.col("jcat").is_in(entries["jcat"].implode())
             & (pl.col("type").str.slice(0, 2) != "PA")
@@ -161,7 +170,7 @@ def _phases(satcat: pl.DataFrame, ecat: pl.DataFrame, entries: pl.DataFrame) -> 
         catalogue_number="jcat",
         began_on=day("sdate"),
         ended_on=day("ddate"),
-        is_current=~ends,
+        is_current=~ends & (pl.col("phase_number") == pl.len().over("jcat")),
         ended_with=pl.when(ends).then(status.replace_strict(ENDS, default=None)),
         orbit_type=pl.col("oporbit").str.split("/").list.first(),
         began_known_to=precision("sdate"),
@@ -177,8 +186,18 @@ def _apogee() -> pl.Expr:
 
 
 def _stations(entries: pl.DataFrame, phases: pl.DataFrame) -> pl.DataFrame:
-    """Give each module the first one of its station: modules that were ever joined are one."""
-    modules = entries.filter(_is_module())["object"].to_list()
+    """Give each module, and each part of a station, the first module of its station.
+
+    Modules that were ever joined are one station. A part, such as a docking adapter, belongs to
+    the station of what it was attached to.
+    """
+    modules = (
+        entries.filter(_is_module())
+        .sort("separated_on", "line", nulls_last=True)["object"]
+        .unique(maintain_order=True)
+        .to_list()
+    )
+    age = {m: i for i, m in enumerate(modules)}
     first = {m: m for m in modules}
 
     def top(m: str) -> str:
@@ -186,14 +205,25 @@ def _stations(entries: pl.DataFrame, phases: pl.DataFrame) -> pl.DataFrame:
             m = first[m]
         return m
 
-    joined = phases.filter(
-        pl.col("object").is_in(modules), pl.col("attached_to").is_in(modules)
-    ).select("object", "attached_to")
-    for a, b in joined.unique(maintain_order=True).rows():
-        one, other = sorted((top(a), top(b)))
-        first[other] = one
+    parts = entries.filter(pl.col("type").str.slice(5, 1) == "C")["object"].to_list()
+    joined = (
+        phases.filter(
+            pl.col("object").is_in([*modules, *parts]), pl.col("attached_to").is_not_null()
+        )
+        .select("object", "attached_to")
+        .unique(maintain_order=True)
+        .rows()
+    )
+    for a, b in joined:
+        if a in age and b in age:
+            one, other = sorted((top(a), top(b)), key=age.__getitem__)
+            first[other] = one
+    station = {m: top(m) for m in modules}
+    # A part can be attached to another part, so go on until there is nothing new.
+    while new := {a: station[b] for a, b in joined if a not in station and b in station}:
+        station |= new
     return pl.DataFrame(
-        {"attached_to": modules, "station": [top(m) for m in modules]},
+        {"attached_to": list(station), "station": list(station.values())},
         schema={"attached_to": pl.String, "station": pl.String},
     )
 
@@ -201,7 +231,10 @@ def _stations(entries: pl.DataFrame, phases: pl.DataFrame) -> pl.DataFrame:
 def _owners(phases: pl.DataFrame, orgs: pl.DataFrame) -> pl.DataFrame:
     return (
         phases.filter(pl.col("owner").is_not_null())
-        .select("phase_code", code=pl.col("owner").str.replace_all(r"\?", "").str.split("/"))
+        .select(
+            "phase_code",
+            code=pl.col("owner").str.to_uppercase().str.replace_all(r"\?", "").str.split("/"),
+        )
         .explode("code")
         .join(orgs.select("code", owner="ucode"), on="code", how="left", maintain_order="left")
         .select("phase_code", "owner")

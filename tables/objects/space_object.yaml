@@ -1,6 +1,6 @@
 dimension: SpaceObject
 description: >-
-  A satellite, a rocket stage, or a piece of one. A ship that flew again is one
+  A satellite, a rocket stage, or a piece of one, also if it never came loose. A ship that flew again is one
   row, as far as its serial number tells.
 scd_type: 1
 means: spaceo:SpaceObject
