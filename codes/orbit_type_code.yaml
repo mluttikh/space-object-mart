@@ -1,12 +1,12 @@
 codes: OrbitTypeCode
 description: "GCAT's types of orbit, without the part after the slash."
 values:
-  LLEO: {title: Lower low Earth orbit, means: {broad: spaceid:low-earth-orbit}, description: Below 600 km.}
-  LEO: {title: Upper low Earth orbit, means: {broad: spaceid:low-earth-orbit}, description: From 600 to 2000 km.}
-  MEO: {title: Medium Earth orbit, means: spaceid:medium-earth-orbit}
-  GEO: {title: Geosynchronous orbit, means: spaceid:geosynchronous-orbit}
-  HEO: {title: Highly elliptical orbit, means: spaceid:highly-elliptical-orbit}
-  GTO: {title: Transfer orbit, means: spaceid:transfer-orbit}
+  LLEO: {title: Lower low Earth orbit, means: {broad: space:low-earth-orbit}, description: Below 600 km.}
+  LEO: {title: Upper low Earth orbit, means: {broad: space:low-earth-orbit}, description: From 600 to 2000 km.}
+  MEO: {title: Medium Earth orbit, means: space:medium-earth-orbit}
+  GEO: {title: Geosynchronous orbit, means: space:geosynchronous-orbit}
+  HEO: {title: Highly elliptical orbit, means: space:highly-elliptical-orbit}
+  GTO: {title: Transfer orbit, means: space:transfer-orbit}
   VHEO: {title: Very high Earth orbit, description: More than 25 hours to go round.}
   DSO: {title: Deep space orbit, description: Almost half the way to the Moon or farther.}
   CLO: {title: Orbit around the Earth and the Moon}
