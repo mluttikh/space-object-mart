@@ -45,4 +45,5 @@ generators:
 
 vocabulary:
   standard: [dcterms]
-  pinned: {space: meaning/space-unreleased.digest.json}
+  releases: {space: "github:mluttikh/space-object-vocabulary"}
+  pinned: {space: meaning/space-0.1.0.digest.json}
