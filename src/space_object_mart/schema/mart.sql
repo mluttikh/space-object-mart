@@ -167,7 +167,10 @@ CREATE TABLE "mart"."fct_launch" (
 -- the assertions check it.
 
 -- A period in which an object stays in the same state, such as in free flight
--- or docked. A phase without an end is what the object does now.
+-- or docked. A phase without an end is what the object does now. The phases of
+-- both catalogues are in it. To count what others count, take only those with a
+-- CatalogueEntry where catalogue is standard. But if the question names the
+-- auxiliary catalogue, or both, count what it names.
 -- Grain: one row per phase of an entry in the catalogue
 CREATE TABLE "mart"."fct_phase" (
     "object_key" INTEGER NOT NULL,
@@ -214,7 +217,7 @@ CREATE TABLE "mart"."fct_phase" (
 -- the assertions check it.
 
 -- Who an object belongs to during a phase. Some belong to two or three
--- organizations together.
+-- organizations together. The description of Phase says which phases to count.
 -- Grain: one row per phase per owner
 CREATE TABLE "mart"."fct_phase_owner" (
     "owner_key" INTEGER NOT NULL,

@@ -1572,9 +1572,12 @@ fct_phase = sa.Table(
     comment=(
         "A period in which an object stays in the same state, such as in free "
         "flight or docked. A phase without an end is what the object does now. "
-        "Grain: one row per phase of an entry in the catalogue. Each row is "
-        "Phase (spaceo:Phase): A period in which a space object stays in the "
-        "same state, such as in free flight or docked."
+        "The phases of both catalogues are in it. To count what others count, "
+        "take only those with a CatalogueEntry where catalogue is standard. "
+        "But if the question names the auxiliary catalogue, or both, count "
+        "what it names. Grain: one row per phase of an entry in the catalogue. "
+        "Each row is Phase (spaceo:Phase): A period in which a space object "
+        "stays in the same state, such as in free flight or docked."
     ),
     info={
         "role": "FACT",
@@ -1630,9 +1633,10 @@ fct_phase_owner = sa.Table(
     ),
     comment=(
         "Who an object belongs to during a phase. Some belong to two or three "
-        "organizations together. Grain: one row per phase per owner. Each row "
-        "links phase_code to owner_key by belongs to (spaceo:belongsTo): The "
-        "organization that the space object belongs to during the phase."
+        "organizations together. The description of Phase says which phases to "
+        "count. Grain: one row per phase per owner. Each row links phase_code "
+        "to owner_key by belongs to (spaceo:belongsTo): The organization that "
+        "the space object belongs to during the phase."
     ),
     info={
         "role": "FACT",

@@ -1,5 +1,7 @@
 fact: PhaseOwner
-description: Who an object belongs to during a phase. Some belong to two or three organizations together.
+description: >-
+  Who an object belongs to during a phase. Some belong to two or three organizations
+  together. The description of Phase says which phases to count.
 fact_type: factless
 grain: one row per phase per owner
 grain_columns: [phase_code, owner]

@@ -1,7 +1,10 @@
 fact: Phase
 description: >-
   A period in which an object stays in the same state, such as in free flight or
-  docked. A phase without an end is what the object does now.
+  docked. A phase without an end is what the object does now. The phases of both
+  catalogues are in it. To count what others count, take only those with a
+  CatalogueEntry where catalogue is standard. But if the question names the auxiliary
+  catalogue, or both, count what it names.
 fact_type: accumulating_snapshot
 grain: one row per phase of an entry in the catalogue
 grain_columns: [phase_code]
