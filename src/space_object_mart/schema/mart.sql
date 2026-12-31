@@ -4,6 +4,8 @@
 -- Constraints: asserted
 -- Surrogate keys: loader
 -- Enums: check
+-- Not for a database that is called mart too, as the
+-- file's name makes it: DuckDB can't tell them apart.
 
 CREATE SCHEMA IF NOT EXISTS "mart";
 

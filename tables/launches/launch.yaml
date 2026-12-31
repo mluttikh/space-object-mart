@@ -30,4 +30,7 @@ measures:
     maximum: 1
     required: false
     means: space:success-share
-    description: 1 for a success and 0 for a failure, unless GCAT gives a part. Empty if the outcome isn't known.
+    description: >-
+      1 for a success and 0 for a failure, unless GCAT gives a part. Empty if the outcome isn't
+      known. That is so for one launch in seven, mostly sounding rockets of before 1994 and
+      missiles, and for no launch with launch_kind O or D, which are those to orbit and beyond.

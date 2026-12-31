@@ -9,5 +9,314 @@
 -- differ in one part only. It says how many such groups there are,
 -- in how many all amounts are the same, and how much a sum would
 -- then count again.
+--
+-- How much of each column is empty, for each year? The model says
+-- that a column may be empty, and not how often it is.
+--
+-- Which codes came or went? Those that are not used in the first
+-- year or not in the last one.
 
--- This model has no amount that could be repeated in a fact.
+-- fct_break_up: how many percent of each column is empty, by the year of "happened_on_key"?
+WITH asked AS (
+  SELECT LEFT(CAST(CAST(d."calendar_date" AS DATE) AS VARCHAR(10)), 4) AS "in_year",
+    f."object_key",
+    f."happened_known_to"
+  FROM "mart"."fct_break_up" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."happened_on_key"
+)
+SELECT "in_year",
+  count(*) AS "row_count",
+  CAST(100.0 * (count(*) - count("object_key")) / count(*) AS DECIMAL(4, 1)) AS "object_key",
+  CAST(100.0 * (count(*) - count("happened_known_to")) / count(*) AS DECIMAL(4, 1)) AS "happened_known_to"
+FROM asked
+WHERE EXISTS (
+  SELECT 1 FROM asked
+  WHERE "object_key" IS NULL
+    OR "happened_known_to" IS NULL
+)
+GROUP BY "in_year"
+ORDER BY "in_year";
+
+-- fct_catalogue_entry: how many percent of each column is empty, by the year of "separated_on_key"?
+WITH asked AS (
+  SELECT LEFT(CAST(CAST(d."calendar_date" AS DATE) AS VARCHAR(10)), 4) AS "in_year",
+    f."stopped_working_on_key",
+    f."went_silent_on_key",
+    f."came_from_key",
+    f."piece_designation",
+    f."came_from_number",
+    f."break_up_code",
+    f."mass"
+  FROM "mart"."fct_catalogue_entry" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."separated_on_key"
+)
+SELECT "in_year",
+  count(*) AS "row_count",
+  CAST(100.0 * (count(*) - count("stopped_working_on_key")) / count(*) AS DECIMAL(4, 1)) AS "stopped_working_on_key",
+  CAST(100.0 * (count(*) - count("went_silent_on_key")) / count(*) AS DECIMAL(4, 1)) AS "went_silent_on_key",
+  CAST(100.0 * (count(*) - count("came_from_key")) / count(*) AS DECIMAL(4, 1)) AS "came_from_key",
+  CAST(100.0 * (count(*) - count("piece_designation")) / count(*) AS DECIMAL(4, 1)) AS "piece_designation",
+  CAST(100.0 * (count(*) - count("came_from_number")) / count(*) AS DECIMAL(4, 1)) AS "came_from_number",
+  CAST(100.0 * (count(*) - count("break_up_code")) / count(*) AS DECIMAL(4, 1)) AS "break_up_code",
+  CAST(100.0 * (count(*) - count("mass")) / count(*) AS DECIMAL(4, 1)) AS "mass"
+FROM asked
+WHERE EXISTS (
+  SELECT 1 FROM asked
+  WHERE "stopped_working_on_key" IS NULL
+    OR "went_silent_on_key" IS NULL
+    OR "came_from_key" IS NULL
+    OR "piece_designation" IS NULL
+    OR "came_from_number" IS NULL
+    OR "break_up_code" IS NULL
+    OR "mass" IS NULL
+)
+GROUP BY "in_year"
+ORDER BY "in_year";
+
+-- fct_launch: how many percent of each column is empty, by the year of "launched_on_key"?
+WITH asked AS (
+  SELECT LEFT(CAST(CAST(d."calendar_date" AS DATE) AS VARCHAR(10)), 4) AS "in_year",
+    f."site_key",
+    f."success_share"
+  FROM "mart"."fct_launch" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."launched_on_key"
+)
+SELECT "in_year",
+  count(*) AS "row_count",
+  CAST(100.0 * (count(*) - count("site_key")) / count(*) AS DECIMAL(4, 1)) AS "site_key",
+  CAST(100.0 * (count(*) - count("success_share")) / count(*) AS DECIMAL(4, 1)) AS "success_share"
+FROM asked
+WHERE EXISTS (
+  SELECT 1 FROM asked
+  WHERE "site_key" IS NULL
+    OR "success_share" IS NULL
+)
+GROUP BY "in_year"
+ORDER BY "in_year";
+
+-- fct_phase: how many percent of each column is empty, by the year of "began_on_key"?
+WITH asked AS (
+  SELECT LEFT(CAST(CAST(d."calendar_date" AS DATE) AS VARCHAR(10)), 4) AS "in_year",
+    f."ended_on_key",
+    f."attached_to_key",
+    f."station_key",
+    f."ended_with",
+    f."orbit_type",
+    f."began_known_to",
+    f."ended_known_to",
+    f."perigee",
+    f."apogee",
+    f."inclination"
+  FROM "mart"."fct_phase" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."began_on_key"
+)
+SELECT "in_year",
+  count(*) AS "row_count",
+  CAST(100.0 * (count(*) - count("ended_on_key")) / count(*) AS DECIMAL(4, 1)) AS "ended_on_key",
+  CAST(100.0 * (count(*) - count("attached_to_key")) / count(*) AS DECIMAL(4, 1)) AS "attached_to_key",
+  CAST(100.0 * (count(*) - count("station_key")) / count(*) AS DECIMAL(4, 1)) AS "station_key",
+  CAST(100.0 * (count(*) - count("ended_with")) / count(*) AS DECIMAL(4, 1)) AS "ended_with",
+  CAST(100.0 * (count(*) - count("orbit_type")) / count(*) AS DECIMAL(4, 1)) AS "orbit_type",
+  CAST(100.0 * (count(*) - count("began_known_to")) / count(*) AS DECIMAL(4, 1)) AS "began_known_to",
+  CAST(100.0 * (count(*) - count("ended_known_to")) / count(*) AS DECIMAL(4, 1)) AS "ended_known_to",
+  CAST(100.0 * (count(*) - count("perigee")) / count(*) AS DECIMAL(4, 1)) AS "perigee",
+  CAST(100.0 * (count(*) - count("apogee")) / count(*) AS DECIMAL(4, 1)) AS "apogee",
+  CAST(100.0 * (count(*) - count("inclination")) / count(*) AS DECIMAL(4, 1)) AS "inclination"
+FROM asked
+WHERE EXISTS (
+  SELECT 1 FROM asked
+  WHERE "ended_on_key" IS NULL
+    OR "attached_to_key" IS NULL
+    OR "station_key" IS NULL
+    OR "ended_with" IS NULL
+    OR "orbit_type" IS NULL
+    OR "began_known_to" IS NULL
+    OR "ended_known_to" IS NULL
+    OR "perigee" IS NULL
+    OR "apogee" IS NULL
+    OR "inclination" IS NULL
+)
+GROUP BY "in_year"
+ORDER BY "in_year";
+
+-- fct_break_up.happened_known_to: which codes came or went, by the "happened_on_key" of fct_break_up?
+WITH used AS (
+  SELECT f."happened_known_to" AS "code", CAST(d."calendar_date" AS DATE) AS "day"
+  FROM "mart"."fct_break_up" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."happened_on_key"
+)
+SELECT "code", count(*) AS "row_count",
+  min("day") AS "first_day", max("day") AS "last_day"
+FROM used
+WHERE "code" IS NOT NULL AND "day" IS NOT NULL
+GROUP BY "code"
+HAVING LEFT(CAST(min("day") AS VARCHAR(10)), 4) > (SELECT LEFT(CAST(min("day") AS VARCHAR(10)), 4) FROM used)
+  OR LEFT(CAST(max("day") AS VARCHAR(10)), 4) < (SELECT LEFT(CAST(max("day") AS VARCHAR(10)), 4) FROM used)
+ORDER BY "last_day", "first_day", "code";
+
+-- fct_catalogue_entry.catalogue: which codes came or went, by the "separated_on_key" of fct_catalogue_entry?
+WITH used AS (
+  SELECT f."catalogue" AS "code", CAST(d."calendar_date" AS DATE) AS "day"
+  FROM "mart"."fct_catalogue_entry" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."separated_on_key"
+)
+SELECT "code", count(*) AS "row_count",
+  min("day") AS "first_day", max("day") AS "last_day"
+FROM used
+WHERE "code" IS NOT NULL AND "day" IS NOT NULL
+GROUP BY "code"
+HAVING LEFT(CAST(min("day") AS VARCHAR(10)), 4) > (SELECT LEFT(CAST(min("day") AS VARCHAR(10)), 4) FROM used)
+  OR LEFT(CAST(max("day") AS VARCHAR(10)), 4) < (SELECT LEFT(CAST(max("day") AS VARCHAR(10)), 4) FROM used)
+ORDER BY "last_day", "first_day", "code";
+
+-- fct_catalogue_entry.working_state: which codes came or went, by the "separated_on_key" of fct_catalogue_entry?
+WITH used AS (
+  SELECT f."working_state" AS "code", CAST(d."calendar_date" AS DATE) AS "day"
+  FROM "mart"."fct_catalogue_entry" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."separated_on_key"
+)
+SELECT "code", count(*) AS "row_count",
+  min("day") AS "first_day", max("day") AS "last_day"
+FROM used
+WHERE "code" IS NOT NULL AND "day" IS NOT NULL
+GROUP BY "code"
+HAVING LEFT(CAST(min("day") AS VARCHAR(10)), 4) > (SELECT LEFT(CAST(min("day") AS VARCHAR(10)), 4) FROM used)
+  OR LEFT(CAST(max("day") AS VARCHAR(10)), 4) < (SELECT LEFT(CAST(max("day") AS VARCHAR(10)), 4) FROM used)
+ORDER BY "last_day", "first_day", "code";
+
+-- fct_launch.launch_kind: which codes came or went, by the "launched_on_key" of fct_launch?
+WITH used AS (
+  SELECT f."launch_kind" AS "code", CAST(d."calendar_date" AS DATE) AS "day"
+  FROM "mart"."fct_launch" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."launched_on_key"
+)
+SELECT "code", count(*) AS "row_count",
+  min("day") AS "first_day", max("day") AS "last_day"
+FROM used
+WHERE "code" IS NOT NULL AND "day" IS NOT NULL
+GROUP BY "code"
+HAVING LEFT(CAST(min("day") AS VARCHAR(10)), 4) > (SELECT LEFT(CAST(min("day") AS VARCHAR(10)), 4) FROM used)
+  OR LEFT(CAST(max("day") AS VARCHAR(10)), 4) < (SELECT LEFT(CAST(max("day") AS VARCHAR(10)), 4) FROM used)
+ORDER BY "last_day", "first_day", "code";
+
+-- fct_launch.launch_outcome: which codes came or went, by the "launched_on_key" of fct_launch?
+WITH used AS (
+  SELECT f."launch_outcome" AS "code", CAST(d."calendar_date" AS DATE) AS "day"
+  FROM "mart"."fct_launch" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."launched_on_key"
+)
+SELECT "code", count(*) AS "row_count",
+  min("day") AS "first_day", max("day") AS "last_day"
+FROM used
+WHERE "code" IS NOT NULL AND "day" IS NOT NULL
+GROUP BY "code"
+HAVING LEFT(CAST(min("day") AS VARCHAR(10)), 4) > (SELECT LEFT(CAST(min("day") AS VARCHAR(10)), 4) FROM used)
+  OR LEFT(CAST(max("day") AS VARCHAR(10)), 4) < (SELECT LEFT(CAST(max("day") AS VARCHAR(10)), 4) FROM used)
+ORDER BY "last_day", "first_day", "code";
+
+-- fct_launch.launched_known_to: which codes came or went, by the "launched_on_key" of fct_launch?
+WITH used AS (
+  SELECT f."launched_known_to" AS "code", CAST(d."calendar_date" AS DATE) AS "day"
+  FROM "mart"."fct_launch" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."launched_on_key"
+)
+SELECT "code", count(*) AS "row_count",
+  min("day") AS "first_day", max("day") AS "last_day"
+FROM used
+WHERE "code" IS NOT NULL AND "day" IS NOT NULL
+GROUP BY "code"
+HAVING LEFT(CAST(min("day") AS VARCHAR(10)), 4) > (SELECT LEFT(CAST(min("day") AS VARCHAR(10)), 4) FROM used)
+  OR LEFT(CAST(max("day") AS VARCHAR(10)), 4) < (SELECT LEFT(CAST(max("day") AS VARCHAR(10)), 4) FROM used)
+ORDER BY "last_day", "first_day", "code";
+
+-- fct_phase.ended_with: which codes came or went, by the "began_on_key" of fct_phase?
+WITH used AS (
+  SELECT f."ended_with" AS "code", CAST(d."calendar_date" AS DATE) AS "day"
+  FROM "mart"."fct_phase" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."began_on_key"
+)
+SELECT "code", count(*) AS "row_count",
+  min("day") AS "first_day", max("day") AS "last_day"
+FROM used
+WHERE "code" IS NOT NULL AND "day" IS NOT NULL
+GROUP BY "code"
+HAVING LEFT(CAST(min("day") AS VARCHAR(10)), 4) > (SELECT LEFT(CAST(min("day") AS VARCHAR(10)), 4) FROM used)
+  OR LEFT(CAST(max("day") AS VARCHAR(10)), 4) < (SELECT LEFT(CAST(max("day") AS VARCHAR(10)), 4) FROM used)
+ORDER BY "last_day", "first_day", "code";
+
+-- fct_phase.orbit_type: which codes came or went, by the "began_on_key" of fct_phase?
+WITH used AS (
+  SELECT f."orbit_type" AS "code", CAST(d."calendar_date" AS DATE) AS "day"
+  FROM "mart"."fct_phase" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."began_on_key"
+)
+SELECT "code", count(*) AS "row_count",
+  min("day") AS "first_day", max("day") AS "last_day"
+FROM used
+WHERE "code" IS NOT NULL AND "day" IS NOT NULL
+GROUP BY "code"
+HAVING LEFT(CAST(min("day") AS VARCHAR(10)), 4) > (SELECT LEFT(CAST(min("day") AS VARCHAR(10)), 4) FROM used)
+  OR LEFT(CAST(max("day") AS VARCHAR(10)), 4) < (SELECT LEFT(CAST(max("day") AS VARCHAR(10)), 4) FROM used)
+ORDER BY "last_day", "first_day", "code";
+
+-- fct_phase.began_known_to: which codes came or went, by the "began_on_key" of fct_phase?
+WITH used AS (
+  SELECT f."began_known_to" AS "code", CAST(d."calendar_date" AS DATE) AS "day"
+  FROM "mart"."fct_phase" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."began_on_key"
+)
+SELECT "code", count(*) AS "row_count",
+  min("day") AS "first_day", max("day") AS "last_day"
+FROM used
+WHERE "code" IS NOT NULL AND "day" IS NOT NULL
+GROUP BY "code"
+HAVING LEFT(CAST(min("day") AS VARCHAR(10)), 4) > (SELECT LEFT(CAST(min("day") AS VARCHAR(10)), 4) FROM used)
+  OR LEFT(CAST(max("day") AS VARCHAR(10)), 4) < (SELECT LEFT(CAST(max("day") AS VARCHAR(10)), 4) FROM used)
+ORDER BY "last_day", "first_day", "code";
+
+-- fct_phase.ended_known_to: which codes came or went, by the "began_on_key" of fct_phase?
+WITH used AS (
+  SELECT f."ended_known_to" AS "code", CAST(d."calendar_date" AS DATE) AS "day"
+  FROM "mart"."fct_phase" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."began_on_key"
+)
+SELECT "code", count(*) AS "row_count",
+  min("day") AS "first_day", max("day") AS "last_day"
+FROM used
+WHERE "code" IS NOT NULL AND "day" IS NOT NULL
+GROUP BY "code"
+HAVING LEFT(CAST(min("day") AS VARCHAR(10)), 4) > (SELECT LEFT(CAST(min("day") AS VARCHAR(10)), 4) FROM used)
+  OR LEFT(CAST(max("day") AS VARCHAR(10)), 4) < (SELECT LEFT(CAST(max("day") AS VARCHAR(10)), 4) FROM used)
+ORDER BY "last_day", "first_day", "code";
+
+-- dim_space_object.object_kind: which codes came or went, by the "happened_on_key" of fct_break_up, through its "object_key"?
+WITH used AS (
+  SELECT m."object_kind" AS "code", CAST(d."calendar_date" AS DATE) AS "day"
+  FROM "mart"."fct_break_up" AS f
+  LEFT JOIN "mart"."dim_date" AS d
+    ON d."date_key" = f."happened_on_key"
+  JOIN "mart"."dim_space_object" AS m
+    ON m."space_object_key" = f."object_key"
+)
+SELECT "code", count(*) AS "row_count",
+  min("day") AS "first_day", max("day") AS "last_day"
+FROM used
+WHERE "code" IS NOT NULL AND "day" IS NOT NULL
+GROUP BY "code"
+HAVING LEFT(CAST(min("day") AS VARCHAR(10)), 4) > (SELECT LEFT(CAST(min("day") AS VARCHAR(10)), 4) FROM used)
+  OR LEFT(CAST(max("day") AS VARCHAR(10)), 4) < (SELECT LEFT(CAST(max("day") AS VARCHAR(10)), 4) FROM used)
+ORDER BY "last_day", "first_day", "code";

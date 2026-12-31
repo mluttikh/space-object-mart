@@ -54,3 +54,15 @@ Repaired in termloom after 0.23.0: E11.
 
 **Requests work in both directions.** Five measures had no term: mass, success share, perigee, apogee and inclination. The vocabulary got them as requests,
 answered each with a term, and varda offered those five back to the right columns. They are in use now.
+
+## What is missing, and since when
+
+Asked with `space-object-mart --missing` (varda 0.11) on 31 December 2026. Nothing was missing that we can't explain:
+
+- **The mass is empty for 99.9% of the fragments** in the standard catalogue and for 52% of the components. Of all 31,672 satellites in both catalogues, 34 have no mass.
+- **The outcome isn't known for 10,652 launches**, one in seven. All of them stayed below orbit: 8,740 suborbital ones, mostly small Soviet and American sounding
+  rockets, 1,450 missiles, and 462 others. Every launch to orbit has an outcome, so the answer about reliable rockets misses nothing.
+
+| | What happened | What we did here | What the tool could do |
+|---|---|---|---|
+| E12 | varda's question which codes came or went lists nearly every code: a code that wasn't used in the first year counts as one that came, and the first year is 1942 or 1957 | Read past it | Over so many years, only show the codes that stopped, or that began in the last few years |

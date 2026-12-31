@@ -22,7 +22,7 @@ dependencies = [
 space-object-mart = "space_object_mart.__main__:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.12", "ty", "varda~=0.9.0"]
+dev = ["pytest>=8", "ruff>=0.12", "ty", "varda~=0.11.0"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/space_object_mart"]

@@ -6,6 +6,9 @@ description: >-
 version: 0.1.0
 # Where the workflow in .github publishes the website.
 site: https://mluttikh.github.io/space-object-mart/
+license:
+  title: CC BY 4.0
+  url: https://creativecommons.org/licenses/by/4.0/
 sources:
   - title: "GCAT, release 1.8.9 (J. McDowell)"
     url: https://planet4589.org/space/gcat

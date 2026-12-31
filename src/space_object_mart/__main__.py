@@ -5,12 +5,16 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import duckdb
 
-from . import answers, source
+from . import answers, checks, source
 from .build import BuildError, build
 from .load import LoadError
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 def main() -> int:
@@ -19,6 +23,7 @@ def main() -> int:
     parser.add_argument("files", type=Path, help="the folder with satcat.tsv and the others")
     parser.add_argument("--to", type=Path, default=Path("space-objects.duckdb"))
     parser.add_argument("--answers", action="store_true", help="also answer the ten questions")
+    parser.add_argument("--missing", action="store_true", help="also say what is empty, per year")
     given = parser.parse_args()
     try:
         path = build(given.files, given.to, say=print)
@@ -27,6 +32,8 @@ def main() -> int:
         return 1
     if given.answers:
         show(path)
+    if given.missing:
+        missing(path)
     print(f"\n{path}")
     return 0
 
@@ -36,10 +43,22 @@ def show(path: Path) -> None:
     with duckdb.connect(str(path), read_only=True) as con:
         for one in answers.QUESTIONS:
             names, rows = answers.ask(con, one)
-            print(f"\n{one.text}\n  {' | '.join(names)}")
-            for row in rows[:10]:
-                print("  " + " | ".join("-" if v is None else str(v) for v in row))
+            table(one.text, names, rows[:10])
             print(f"  {len(rows)} rows. {one.note}")
+
+
+def missing(path: Path) -> None:
+    """Print what varda can't know: what is empty in each year, and which codes came or went."""
+    with duckdb.connect(str(path), read_only=True) as con:
+        for one in checks.ask(con):
+            table(one.question, one.names, one.rows)
+
+
+def table(title: str, names: Sequence[str], rows: Sequence[tuple[Any, ...]]) -> None:
+    """Print a result."""
+    print(f"\n{title}\n  {' | '.join(names)}")
+    for row in rows:
+        print("  " + " | ".join("-" if v is None else str(v) for v in row))
 
 
 if __name__ == "__main__":

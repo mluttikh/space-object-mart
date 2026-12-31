@@ -46,13 +46,29 @@ def run(con: duckdb.DuckDBPyConnection) -> tuple[int, list[Broken]]:
     return count, broken
 
 
-def ask(con: duckdb.DuckDBPyConnection) -> list[Broken]:
-    """Ask what only looks wrong, for a person to judge. An answer here is no mistake."""
-    return [
-        Broken(_claim(statement.query), rows)
-        for statement in con.extract_statements(sql("hints.sql"))
-        if (rows := con.execute(statement).fetchall())
-    ]
+@dataclass(frozen=True)
+class Asked:
+    """A question about the data, for a person to judge. An answer to it is no mistake."""
+
+    question: str
+    names: list[str]
+    rows: list[tuple[Any, ...]]
+
+    @property
+    def is_repeated(self) -> bool:
+        """Say whether it asks if a sum counts an amount more than once."""
+        return self.names[0] == "with_several"
+
+
+def ask(con: duckdb.DuckDBPyConnection) -> list[Asked]:
+    """Ask what varda can't know: which amounts are repeated, and what is empty since when."""
+    asked = []
+    for statement in con.extract_statements(sql("hints.sql")):
+        found = con.execute(statement)
+        names = [column[0] for column in found.description or []]
+        if rows := found.fetchall():
+            asked.append(Asked(_claim(statement.query), names, rows))
+    return asked
 
 
 def _claim(query: str) -> str:

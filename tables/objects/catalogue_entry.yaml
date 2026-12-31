@@ -33,4 +33,7 @@ measures:
     additivity: additive
     required: false
     means: space:initial-mass
-    description: At launch. Empty if GCAT has none, or 0. Many are estimates.
+    description: >-
+      At launch. Many are estimates. Empty if GCAT has none, or 0: for nearly every fragment,
+      and for half of the components in the standard catalogue. Nearly all satellites and
+      rocket stages have one. So a sum is not the mass of everything in orbit.

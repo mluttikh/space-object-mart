@@ -25,7 +25,13 @@ FROM (VALUES
 LEFT JOIN (
     SELECT table_name, comment
     FROM duckdb_tables()
-    WHERE schema_name = 'mart'
+    WHERE database_name = current_database()
+      AND schema_name = 'mart'
+    UNION ALL
+    SELECT view_name, comment
+    FROM duckdb_views()
+    WHERE database_name = current_database()
+      AND schema_name = 'mart'
 ) AS "actual"
   ON "actual"."table_name" = "expected"."table_name"
 WHERE "actual"."comment" IS NULL
@@ -72,7 +78,7 @@ FROM (VALUES
     ('fct_catalogue_entry', 'came_from_number', 'GCAT''s number of what it came loose from, also when that is in neither catalogue.'),
     ('fct_catalogue_entry', 'break_up_code', 'The break-up that a fragment came from. Empty for anything else.'),
     ('fct_catalogue_entry', 'working_state', 'Codes: working = Still working; stopped = Stopped working; unknown = Not known; never = Never worked.'),
-    ('fct_catalogue_entry', 'mass', 'At launch. Empty if GCAT has none, or 0. Many are estimates. Same as: Initial mass (space:initial-mass). Unit: kg.'),
+    ('fct_catalogue_entry', 'mass', 'At launch. Many are estimates. Empty if GCAT has none, or 0: for nearly every fragment, and for half of the components in the standard catalogue. Nearly all satellites and rocket stages have one. So a sum is not the mass of everything in orbit. Same as: Initial mass (space:initial-mass). Unit: kg.'),
     ('fct_launch', 'launched_on_key', 'The first day of the month, quarter or year if only that is known. Is happened on (spaceo:happenedOn): The day of an event. When only the month, year or decade is known: its first day. Joins mart.dim_date on date_key, many rows to one.'),
     ('fct_launch', 'site_key', 'Empty where GCAT is only guessing. Is launched from (spaceo:launchedFrom): The site that a launch started from. A launch from a ship or an aircraft has none. Joins mart.dim_launch_site on launch_site_key, many rows to one.'),
     ('fct_launch', 'vehicle_type_key', 'The design of the rocket. Is built to (spaceo:builtTo): The design that a launch vehicle was built to. Joins mart.dim_launch_vehicle_type on launch_vehicle_type_key, many rows to one.'),
@@ -81,7 +87,7 @@ FROM (VALUES
     ('fct_launch', 'launch_kind', 'Codes: O = Orbital launch; D = Deep space; N = Nearly orbital; S = Suborbital launch; Y = Suborbital with people aboard; M = Missile; L = Missile on a high path; R = Test of a re-entry; T = Test rocket; A = Rocket that stays in the air; H = Sounding rocket to great height; X = Launch from another world.'),
     ('fct_launch', 'launch_outcome', 'Is has outcome (spaceo:hasOutcome): How well a launch did what it was meant to do. Codes: S = Success; F = Failure; U = Not known.'),
     ('fct_launch', 'launched_known_to', 'Is date known to the (spaceo:dateKnownToThe): How precise the date of an event or a phase is. Codes: day = Day; month = Month; quarter = Quarter; year = Year; decade = Decade.'),
-    ('fct_launch', 'success_share', '1 for a success and 0 for a failure, unless GCAT gives a part. Empty if the outcome isn''t known. Same as: Success share (space:success-share). Unit: ratio. Do not sum.'),
+    ('fct_launch', 'success_share', '1 for a success and 0 for a failure, unless GCAT gives a part. Empty if the outcome isn''t known. That is so for one launch in seven, mostly sounding rockets of before 1994 and missiles, and for no launch with launch_kind O or D, which are those to orbit and beyond. Same as: Success share (space:success-share). Unit: ratio. Do not sum.'),
     ('fct_phase', 'object_key', 'Is phase of (spaceo:phaseOf): The space object that is in the phase. Joins mart.dim_space_object on space_object_key, many rows to one.'),
     ('fct_phase', 'attached_to_key', 'Empty in free flight, and if what it is attached to is in neither catalogue. Is attached to (spaceo:attachedTo): The space object that the one in the phase is docked to, or fixed to. Who is attached to a module is also attached to the station that it is part of. Joins mart.dim_space_object on space_object_key, many rows to one.'),
     ('fct_phase', 'station_key', 'The first module of the space station that attached_to is a part of, so Zarya for the International Space Station. Related to: attached to (spaceo:attachedTo). Joins mart.dim_space_object on space_object_key, many rows to one.'),
@@ -105,7 +111,8 @@ FROM (VALUES
 LEFT JOIN (
     SELECT table_name, column_name, comment
     FROM duckdb_columns()
-    WHERE schema_name = 'mart'
+    WHERE database_name = current_database()
+      AND schema_name = 'mart'
 ) AS "actual"
   ON "actual"."table_name" = "expected"."table_name"
  AND "actual"."column_name" = "expected"."column_name"

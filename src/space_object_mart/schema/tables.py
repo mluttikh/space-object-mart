@@ -99,6 +99,78 @@ class OrbitTypeCode(enum.StrEnum):
     ATM = "ATM"
 
 
+OBJECT_KIND_MEANS: dict[str, str] = {
+    ObjectKind.R: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/rocket-stage"
+    ),
+    ObjectKind.C: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/component"
+    ),
+    ObjectKind.D: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/fragment"
+    ),
+}
+
+
+LAUNCH_KIND_MEANS: dict[str, str] = {
+    LaunchKind.O: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/orbital-launch"
+    ),
+    LaunchKind.S: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/suborbital-laun"
+        "ch"
+    ),
+}
+
+
+LAUNCH_OUTCOME_MEANS: dict[str, str] = {
+    LaunchOutcome.S: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/success"
+    ),
+    LaunchOutcome.F: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/failure"
+    ),
+}
+
+
+PHASE_END_MEANS: dict[str, str] = {
+    PhaseEnd.undocked: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/undocking"
+    ),
+    PhaseEnd.released: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/separation"
+    ),
+    PhaseEnd.exploded: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/break-up"
+    ),
+    PhaseEnd.collided: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/collision"
+    ),
+    PhaseEnd.flew_again: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/reflight"
+    ),
+}
+
+
+ORBIT_TYPE_CODE_MEANS: dict[str, str] = {
+    OrbitTypeCode.MEO: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/medium-earth-or"
+        "bit"
+    ),
+    OrbitTypeCode.GEO: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/geosynchronous-"
+        "orbit"
+    ),
+    OrbitTypeCode.HEO: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/highly-elliptic"
+        "al-orbit"
+    ),
+    OrbitTypeCode.GTO: (
+        "https://mluttikh.github.io/space-object-vocabulary/def/transfer-orbit"
+    ),
+}
+
+
 dim_date = sa.Table(
     "dim_date",
     metadata,
@@ -195,18 +267,22 @@ dim_launch_site = sa.Table(
         nullable=False,
         comment=(
             "The code that GCAT has for all names of the site together, as in "
-            "GIK-5."
+            "GIK-5. Is Identifier (dcterms:identifier): An unambiguous "
+            "reference to the resource within a given context."
         ),
         info={
             "role": "NATURAL_KEY",
+            "means": {"is": "http://purl.org/dc/terms/identifier"},
         },
     ),
     sa.Column(
         "site_name",
         sa.String(300),
         nullable=False,
+        comment="Is Title (dcterms:title): A name given to the resource.",
         info={
             "role": "ATTRIBUTE",
+            "means": {"is": "http://purl.org/dc/terms/title"},
         },
     ),
     sa.Column(
@@ -222,9 +298,20 @@ dim_launch_site = sa.Table(
         "other_names",
         sa.String(4000),
         nullable=True,
-        comment="Earlier names, with a bar between them.",
+        comment=(
+            "Earlier names, with a bar between them. Close to: known as "
+            "(spaceo:knownAs)."
+        ),
         info={
             "role": "ATTRIBUTE",
+            "means": {
+                "close": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/ontology/knownAs"
+                    ),
+                ],
+            },
         },
     ),
     sa.Column(
@@ -238,12 +325,20 @@ dim_launch_site = sa.Table(
     ),
     comment=(
         "A place that rockets are launched from. A site that got another name "
-        "is one row, with its latest name."
+        "is one row, with its latest name. Each row is Launch site "
+        "(spaceo:LaunchSite): A place with the buildings and equipment that "
+        "rockets are launched from."
     ),
     info={
         "role": "DIMENSION",
         "unique_keys": [["site_code"]],
         "scd": "TYPE_1",
+        "means": {
+            "is": (
+                "https://mluttikh.github.io/space-object-vocabulary/def/ontolog"
+                "y/LaunchSite"
+            ),
+        },
     },
 )
 
@@ -264,8 +359,10 @@ dim_launch_vehicle_type = sa.Table(
         "vehicle_type_name",
         sa.String(80),
         nullable=False,
+        comment="Is Title (dcterms:title): A name given to the resource.",
         info={
             "role": "NATURAL_KEY",
+            "means": {"is": "http://purl.org/dc/terms/title"},
         },
     ),
     sa.Column(
@@ -276,7 +373,11 @@ dim_launch_vehicle_type = sa.Table(
             "role": "ATTRIBUTE",
         },
     ),
-    comment="A design of rocket that many were built to, such as Falcon 9.",
+    comment=(
+        "A design of rocket that many were built to, such as Falcon 9. Each "
+        "row is Launch vehicle type (spaceo:LaunchVehicleType): A design that "
+        "launch vehicles are built to."
+    ),
     info={
         "role": "DIMENSION",
         "unique_keys": [["vehicle_type_name"]],
@@ -290,6 +391,12 @@ dim_launch_vehicle_type = sa.Table(
                 "complete": True,
             },
         ],
+        "means": {
+            "is": (
+                "https://mluttikh.github.io/space-object-vocabulary/def/ontolog"
+                "y/LaunchVehicleType"
+            ),
+        },
     },
 )
 
@@ -312,28 +419,45 @@ dim_organization = sa.Table(
         nullable=False,
         comment=(
             "The code that GCAT has for all names of the organization "
-            "together, as in NRL."
+            "together, as in NRL. Is Identifier (dcterms:identifier): An "
+            "unambiguous reference to the resource within a given context."
         ),
         info={
             "role": "NATURAL_KEY",
+            "means": {"is": "http://purl.org/dc/terms/identifier"},
         },
     ),
     sa.Column(
         "organization_name",
         sa.String(300),
         nullable=False,
-        comment="The latest name.",
+        comment=(
+            "The latest name. Is Title (dcterms:title): A name given to the "
+            "resource."
+        ),
         info={
             "role": "ATTRIBUTE",
+            "means": {"is": "http://purl.org/dc/terms/title"},
         },
     ),
     sa.Column(
         "other_names",
         sa.String(4000),
         nullable=True,
-        comment="Earlier names, with a bar between them.",
+        comment=(
+            "Earlier names, with a bar between them. Close to: known as "
+            "(spaceo:knownAs)."
+        ),
         info={
             "role": "ATTRIBUTE",
+            "means": {
+                "close": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/ontology/knownAs"
+                    ),
+                ],
+            },
         },
     ),
     sa.Column(
@@ -351,20 +475,37 @@ dim_organization = sa.Table(
         nullable=True,
         comment=(
             "When the last of its names ended. The first day of the month or "
-            "year if only that is known. Empty if it still exists."
+            "year if only that is known. Empty if it still exists. Is ceased "
+            "to exist on (spaceo:ceasedToExistOn): The day on which an "
+            "organization stopped to exist. Not the day on which it only got "
+            "another name."
         ),
         info={
             "role": "ATTRIBUTE",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/ceasedToExistOn"
+                ),
+            },
         },
     ),
     comment=(
         "A company, agency or army unit. An organization that went on under "
-        "another name is one row, with its latest name."
+        "another name is one row, with its latest name. Each row is "
+        "Organization (spaceo:Organization): A group of people that works "
+        "together under one name, such as a company, an agency or an army unit."
     ),
     info={
         "role": "DIMENSION",
         "unique_keys": [["organization_code"]],
         "scd": "TYPE_1",
+        "means": {
+            "is": (
+                "https://mluttikh.github.io/space-object-vocabulary/def/ontolog"
+                "y/Organization"
+            ),
+        },
     },
 )
 
@@ -385,9 +526,14 @@ dim_space_object = sa.Table(
         "object_code",
         sa.String(12),
         nullable=False,
-        comment="The number of its first entry in GCAT, as in S25544.",
+        comment=(
+            "The number of its first entry in GCAT, as in S25544. Is "
+            "Identifier (dcterms:identifier): An unambiguous reference to the "
+            "resource within a given context."
+        ),
         info={
             "role": "NATURAL_KEY",
+            "means": {"is": "http://purl.org/dc/terms/identifier"},
         },
     ),
     sa.Column(
@@ -396,16 +542,22 @@ dim_space_object = sa.Table(
         nullable=False,
         comment=(
             "In its first entry. A ship that flew again has its serial number, "
-            "as in OV-102."
+            "as in OV-102. Is Title (dcterms:title): A name given to the "
+            "resource."
         ),
         info={
             "role": "ATTRIBUTE",
+            "means": {"is": "http://purl.org/dc/terms/title"},
         },
     ),
     sa.Column(
         "object_kind",
         sa.String(1),
         nullable=False,
+        comment=(
+            "Codes: P = Satellite; R = Rocket stage; C = Component; D = "
+            "Fragment."
+        ),
         info={
             "role": "ATTRIBUTE",
             "codes": "ObjectKind",
@@ -432,13 +584,20 @@ dim_space_object = sa.Table(
     comment=(
         "A satellite, a rocket stage, or a piece of one, also if it never came "
         "loose. A ship that flew again is one row, as far as its serial number "
-        "tells."
+        "tells. Each row is Space object (spaceo:SpaceObject): A thing that "
+        "people made, or a piece of such a thing, that is or was in space."
     ),
     info={
         "role": "DIMENSION",
         "unique_keys": [["object_code"]],
         "codes_unenforced": ["object_kind"],
         "scd": "TYPE_1",
+        "means": {
+            "is": (
+                "https://mluttikh.github.io/space-object-vocabulary/def/ontolog"
+                "y/SpaceObject"
+            ),
+        },
     },
 )
 
@@ -450,23 +609,44 @@ fct_break_up = sa.Table(
         "object_key",
         sa.Integer(),
         nullable=True,
-        comment="What fell apart. Empty if it is in neither catalogue.",
+        comment=(
+            "What fell apart. Empty if it is in neither catalogue. Is happened "
+            "to (spaceo:happenedTo): A space object that an event happens to. "
+            "Joins mart.dim_space_object on space_object_key, many rows to one."
+        ),
         info={
             "role": "FOREIGN_KEY",
             "references": "SpaceObject",
             "referenced_table": "dim_space_object",
             "referenced_column": "space_object_key",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/happenedTo"
+                ),
+            },
         },
     ),
     sa.Column(
         "happened_on_key",
         sa.Integer(),
         nullable=True,
+        comment=(
+            "Is happened on (spaceo:happenedOn): The day of an event. When "
+            "only the month, year or decade is known: its first day. Joins "
+            "mart.dim_date on date_key, many rows to one."
+        ),
         info={
             "role": "FOREIGN_KEY",
             "references": "Date",
             "referenced_table": "dim_date",
             "referenced_column": "date_key",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/happenedOn"
+                ),
+            },
         },
     ),
     sa.Column(
@@ -475,19 +655,32 @@ fct_break_up = sa.Table(
         nullable=False,
         comment=(
             "The number of what fell apart, and when, as in S25730 2007 Jan 11 "
-            "2228."
+            "2228. Is Identifier (dcterms:identifier): An unambiguous "
+            "reference to the resource within a given context."
         ),
         info={
             "role": "DEGENERATE_DIMENSION",
+            "means": {"is": "http://purl.org/dc/terms/identifier"},
         },
     ),
     sa.Column(
         "happened_known_to",
         sa.String(7),
         nullable=True,
+        comment=(
+            "Is date known to the (spaceo:dateKnownToThe): How precise the "
+            "date of an event or a phase is. Codes: day = Day; month = Month; "
+            "quarter = Quarter; year = Year; decade = Decade."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
             "codes": "DatePrecision",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/dateKnownToThe"
+                ),
+            },
         },
     ),
     sa.Column(
@@ -496,7 +689,7 @@ fct_break_up = sa.Table(
         nullable=False,
         comment=(
             "The fragments with an entry in the catalogue. There are always "
-            "more that are too small to follow."
+            "more that are too small to follow. Unit: count."
         ),
         info={
             "role": "MEASURE",
@@ -507,7 +700,10 @@ fct_break_up = sa.Table(
     ),
     comment=(
         "An object that fell apart and left fragments, as far as the catalogue "
-        "has those. Two objects that hit each other are two rows."
+        "has those. Two objects that hit each other are two rows. Grain: one "
+        "row per object per moment at which fragments came from it. Each row "
+        "is Break-up (spaceo:BreakUp): The event in which a space object falls "
+        "apart in space, and leaves fragments."
     ),
     info={
         "role": "FACT",
@@ -518,6 +714,12 @@ fct_break_up = sa.Table(
             "one row per object per moment at which fragments came from it"
         ),
         "fact_type": "TRANSACTION",
+        "means": {
+            "is": (
+                "https://mluttikh.github.io/space-object-vocabulary/def/ontolog"
+                "y/BreakUp"
+            ),
+        },
     },
 )
 
@@ -529,11 +731,22 @@ fct_catalogue_entry = sa.Table(
         "object_key",
         sa.Integer(),
         nullable=False,
+        comment=(
+            "Is describes object (spaceo:describesObject): The space object "
+            "that a catalogue entry is about. Joins mart.dim_space_object on "
+            "space_object_key, many rows to one."
+        ),
         info={
             "role": "FOREIGN_KEY",
             "references": "SpaceObject",
             "referenced_table": "dim_space_object",
             "referenced_column": "space_object_key",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/describesObject"
+                ),
+            },
         },
     ),
     sa.Column(
@@ -542,7 +755,8 @@ fct_catalogue_entry = sa.Table(
         nullable=True,
         comment=(
             "When it came loose from what carried it, so when it began to be "
-            "an object of its own."
+            "an object of its own. Joins mart.dim_date on date_key, many rows "
+            "to one."
         ),
         info={
             "role": "FOREIGN_KEY",
@@ -558,13 +772,22 @@ fct_catalogue_entry = sa.Table(
         comment=(
             "What it came loose from. Empty if that is in neither catalogue, "
             "such as a rocket stage that never reached an orbit: see "
-            "came_from_number."
+            "came_from_number. Related to: came from (spaceo:cameFrom). Joins "
+            "mart.dim_space_object on space_object_key, many rows to one."
         ),
         info={
             "role": "FOREIGN_KEY",
             "references": "SpaceObject",
             "referenced_table": "dim_space_object",
             "referenced_column": "space_object_key",
+            "means": {
+                "related": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/ontology/cameFrom"
+                    ),
+                ],
+            },
         },
     ),
     sa.Column(
@@ -573,43 +796,85 @@ fct_catalogue_entry = sa.Table(
         nullable=True,
         comment=(
             "Only for satellites. The first day of the month or year if only "
-            "that is known."
+            "that is known. Related to: stopped working at "
+            "(spaceo:stoppedWorkingAt). Joins mart.dim_date on date_key, many "
+            "rows to one."
         ),
         info={
             "role": "FOREIGN_KEY",
             "references": "Date",
             "referenced_table": "dim_date",
             "referenced_column": "date_key",
+            "means": {
+                "related": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/ontology/stoppedWorkingAt"
+                    ),
+                ],
+            },
         },
     ),
     sa.Column(
         "went_silent_on_key",
         sa.Integer(),
         nullable=True,
-        comment="Only for satellites.",
+        comment=(
+            "Only for satellites. Related to: went silent at "
+            "(spaceo:wentSilentAt). Joins mart.dim_date on date_key, many rows "
+            "to one."
+        ),
         info={
             "role": "FOREIGN_KEY",
             "references": "Date",
             "referenced_table": "dim_date",
             "referenced_column": "date_key",
+            "means": {
+                "related": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/ontology/wentSilentAt"
+                    ),
+                ],
+            },
         },
     ),
     sa.Column(
         "catalogue_number",
         sa.String(12),
         nullable=False,
-        comment="GCAT's number, as in S00001.",
+        comment=(
+            "GCAT's number, as in S00001. Is catalogue number "
+            "(spaceo:catalogueNumber): The number of an entry in its catalogue."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/catalogueNumber"
+                ),
+            },
         },
     ),
     sa.Column(
         "catalogue",
         sa.String(9),
         nullable=False,
+        comment=(
+            "Is in catalogue (spaceo:inCatalogue): The catalogue that an entry "
+            "is in. Codes: standard = Standard catalogue; auxiliary = "
+            "Auxiliary catalogue."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
             "codes": "CatalogueCode",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/inCatalogue"
+                ),
+            },
         },
     ),
     sa.Column(
@@ -619,18 +884,37 @@ fct_catalogue_entry = sa.Table(
         comment=(
             "The launch that brought it to space. The piece designation can "
             "name another one. For some parts in the auxiliary catalogue GCAT "
-            "has a code here that is no launch."
+            "has a code here that is no launch. Is about flight "
+            "(spaceo:aboutFlight): The launch that starts the flight that a "
+            "catalogue entry is about."
         ),
         info={
             "role": "DEGENERATE_DIMENSION",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/aboutFlight"
+                ),
+            },
         },
     ),
     sa.Column(
         "piece_designation",
         sa.String(20),
         nullable=True,
+        comment=(
+            "Is piece designation (spaceo:pieceDesignation): The code of a "
+            "space object: a launch designation and letters. The launch in it "
+            "isn't always the one that brought the object."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/pieceDesignation"
+                ),
+            },
         },
     ),
     sa.Column(
@@ -660,6 +944,10 @@ fct_catalogue_entry = sa.Table(
         "working_state",
         sa.String(7),
         nullable=False,
+        comment=(
+            "Codes: working = Still working; stopped = Stopped working; "
+            "unknown = Not known; never = Never worked."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
             "codes": "WorkingState",
@@ -669,19 +957,36 @@ fct_catalogue_entry = sa.Table(
         "mass",
         sa.Numeric(14, 4),
         nullable=True,
-        comment="At launch. Empty if GCAT has none, or 0. Many are estimates.",
+        comment=(
+            "At launch. Many are estimates. Empty if GCAT has none, or 0: for "
+            "nearly every fragment, and for half of the components in the "
+            "standard catalogue. Nearly all satellites and rocket stages have "
+            "one. So a sum is not the mass of everything in orbit. Same as: "
+            "Initial mass (space:initial-mass). Unit: kg."
+        ),
         info={
             "role": "MEASURE",
             "additivity": "ADDITIVE",
             "unit": "kg",
             "minimum_value": 0,
+            "means": {
+                "exact": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/initial-mass"
+                    ),
+                ],
+            },
         },
     ),
     comment=(
         "What GCAT says about one object during one flight. A ship that flew "
         "twice has two entries. Take catalogue = 'standard' to count what "
         "others count: the auxiliary catalogue has the parts that never got a "
-        "number of their own."
+        "number of their own. Grain: one row per number in the standard or the "
+        "auxiliary catalogue. Each row is Catalogue entry "
+        "(spaceo:CatalogueEntry): A record in a catalogue that describes one "
+        "space object during one flight."
     ),
     info={
         "role": "FACT",
@@ -692,6 +997,12 @@ fct_catalogue_entry = sa.Table(
             "one row per number in the standard or the auxiliary catalogue"
         ),
         "fact_type": "ACCUMULATING_SNAPSHOT",
+        "means": {
+            "is": (
+                "https://mluttikh.github.io/space-object-vocabulary/def/ontolog"
+                "y/CatalogueEntry"
+            ),
+        },
     },
 )
 
@@ -704,46 +1015,87 @@ fct_launch = sa.Table(
         sa.Integer(),
         nullable=False,
         comment=(
-            "The first day of the month, quarter or year if only that is known."
+            "The first day of the month, quarter or year if only that is "
+            "known. Is happened on (spaceo:happenedOn): The day of an event. "
+            "When only the month, year or decade is known: its first day. "
+            "Joins mart.dim_date on date_key, many rows to one."
         ),
         info={
             "role": "FOREIGN_KEY",
             "references": "Date",
             "referenced_table": "dim_date",
             "referenced_column": "date_key",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/happenedOn"
+                ),
+            },
         },
     ),
     sa.Column(
         "site_key",
         sa.Integer(),
         nullable=True,
-        comment="Empty where GCAT is only guessing.",
+        comment=(
+            "Empty where GCAT is only guessing. Is launched from "
+            "(spaceo:launchedFrom): The site that a launch started from. A "
+            "launch from a ship or an aircraft has none. Joins "
+            "mart.dim_launch_site on launch_site_key, many rows to one."
+        ),
         info={
             "role": "FOREIGN_KEY",
             "references": "LaunchSite",
             "referenced_table": "dim_launch_site",
             "referenced_column": "launch_site_key",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/launchedFrom"
+                ),
+            },
         },
     ),
     sa.Column(
         "vehicle_type_key",
         sa.Integer(),
         nullable=False,
-        comment="The design of the rocket.",
+        comment=(
+            "The design of the rocket. Is built to (spaceo:builtTo): The "
+            "design that a launch vehicle was built to. Joins "
+            "mart.dim_launch_vehicle_type on launch_vehicle_type_key, many "
+            "rows to one."
+        ),
         info={
             "role": "FOREIGN_KEY",
             "references": "LaunchVehicleType",
             "referenced_table": "dim_launch_vehicle_type",
             "referenced_column": "launch_vehicle_type_key",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/builtTo"
+                ),
+            },
         },
     ),
     sa.Column(
         "launch_designation",
         sa.String(20),
         nullable=False,
-        comment="As in 1957 ALP or 1998-067.",
+        comment=(
+            "As in 1957 ALP or 1998-067. Is launch designation "
+            "(spaceo:launchDesignation): The code of a launch: the year, and "
+            "the number of the launch in that year."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/launchDesignation"
+                ),
+            },
         },
     ),
     sa.Column(
@@ -752,17 +1104,32 @@ fct_launch = sa.Table(
         nullable=False,
         comment=(
             "The rocket, by its type and the launch. GCAT's serial numbers "
-            "aren't unique."
+            "aren't unique. Is launched with (spaceo:launchedWith): The rocket "
+            "that a launch sent on its way. The same in every row with one "
+            "value: vehicle_type_key."
         ),
         info={
             "role": "DEGENERATE_DIMENSION",
             "determines": ["vehicle_type_key"],
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/launchedWith"
+                ),
+            },
         },
     ),
     sa.Column(
         "launch_kind",
         sa.String(1),
         nullable=False,
+        comment=(
+            "Codes: O = Orbital launch; D = Deep space; N = Nearly orbital; S "
+            "= Suborbital launch; Y = Suborbital with people aboard; M = "
+            "Missile; L = Missile on a high path; R = Test of a re-entry; T = "
+            "Test rocket; A = Rocket that stays in the air; H = Sounding "
+            "rocket to great height; X = Launch from another world."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
             "codes": "LaunchKind",
@@ -772,18 +1139,39 @@ fct_launch = sa.Table(
         "launch_outcome",
         sa.String(1),
         nullable=False,
+        comment=(
+            "Is has outcome (spaceo:hasOutcome): How well a launch did what it "
+            "was meant to do. Codes: S = Success; F = Failure; U = Not known."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
             "codes": "LaunchOutcome",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/hasOutcome"
+                ),
+            },
         },
     ),
     sa.Column(
         "launched_known_to",
         sa.String(7),
         nullable=False,
+        comment=(
+            "Is date known to the (spaceo:dateKnownToThe): How precise the "
+            "date of an event or a phase is. Codes: day = Day; month = Month; "
+            "quarter = Quarter; year = Year; decade = Decade."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
             "codes": "DatePrecision",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/dateKnownToThe"
+                ),
+            },
         },
     ),
     sa.Column(
@@ -792,7 +1180,11 @@ fct_launch = sa.Table(
         nullable=True,
         comment=(
             "1 for a success and 0 for a failure, unless GCAT gives a part. "
-            "Empty if the outcome isn't known."
+            "Empty if the outcome isn't known. That is so for one launch in "
+            "seven, mostly sounding rockets of before 1994 and missiles, and "
+            "for no launch with launch_kind O or D, which are those to orbit "
+            "and beyond. Same as: Success share (space:success-share). Unit: "
+            "ratio. Do not sum."
         ),
         info={
             "role": "MEASURE",
@@ -800,12 +1192,21 @@ fct_launch = sa.Table(
             "unit": "ratio",
             "minimum_value": 0,
             "maximum_value": 1,
+            "means": {
+                "exact": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/success-share"
+                    ),
+                ],
+            },
         },
     ),
     comment=(
         "A launch of a rocket, also of the many that never meant to stay in "
         "space. A rocket that blew up on the ground before its launch isn't "
-        "here."
+        "here. Grain: one row per launch. Each row is Launch (spaceo:Launch): "
+        "The act of sending a rocket on its way to space."
     ),
     info={
         "role": "FACT",
@@ -818,6 +1219,12 @@ fct_launch = sa.Table(
         ],
         "grain_statement": "one row per launch",
         "fact_type": "TRANSACTION",
+        "means": {
+            "is": (
+                "https://mluttikh.github.io/space-object-vocabulary/def/ontolog"
+                "y/Launch"
+            ),
+        },
     },
 )
 
@@ -829,11 +1236,22 @@ fct_phase = sa.Table(
         "object_key",
         sa.Integer(),
         nullable=False,
+        comment=(
+            "Is phase of (spaceo:phaseOf): The space object that is in the "
+            "phase. Joins mart.dim_space_object on space_object_key, many rows "
+            "to one."
+        ),
         info={
             "role": "FOREIGN_KEY",
             "references": "SpaceObject",
             "referenced_table": "dim_space_object",
             "referenced_column": "space_object_key",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/phaseOf"
+                ),
+            },
         },
     ),
     sa.Column(
@@ -842,13 +1260,23 @@ fct_phase = sa.Table(
         nullable=True,
         comment=(
             "Empty in free flight, and if what it is attached to is in neither "
-            "catalogue."
+            "catalogue. Is attached to (spaceo:attachedTo): The space object "
+            "that the one in the phase is docked to, or fixed to. Who is "
+            "attached to a module is also attached to the station that it is "
+            "part of. Joins mart.dim_space_object on space_object_key, many "
+            "rows to one."
         ),
         info={
             "role": "FOREIGN_KEY",
             "references": "SpaceObject",
             "referenced_table": "dim_space_object",
             "referenced_column": "space_object_key",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/attachedTo"
+                ),
+            },
         },
     ),
     sa.Column(
@@ -857,13 +1285,23 @@ fct_phase = sa.Table(
         nullable=True,
         comment=(
             "The first module of the space station that attached_to is a part "
-            "of, so Zarya for the International Space Station."
+            "of, so Zarya for the International Space Station. Related to: "
+            "attached to (spaceo:attachedTo). Joins mart.dim_space_object on "
+            "space_object_key, many rows to one."
         ),
         info={
             "role": "FOREIGN_KEY",
             "references": "SpaceObject",
             "referenced_table": "dim_space_object",
             "referenced_column": "space_object_key",
+            "means": {
+                "related": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/ontology/attachedTo"
+                    ),
+                ],
+            },
         },
     ),
     sa.Column(
@@ -871,25 +1309,45 @@ fct_phase = sa.Table(
         sa.Integer(),
         nullable=True,
         comment=(
-            "The first day of the month, quarter or year if only that is known."
+            "The first day of the month, quarter or year if only that is "
+            "known. Is begins on (spaceo:beginsOn): The day on which a phase "
+            "begins. When only the month, year or decade is known: its first "
+            "day. Joins mart.dim_date on date_key, many rows to one."
         ),
         info={
             "role": "FOREIGN_KEY",
             "references": "Date",
             "referenced_table": "dim_date",
             "referenced_column": "date_key",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/beginsOn"
+                ),
+            },
         },
     ),
     sa.Column(
         "ended_on_key",
         sa.Integer(),
         nullable=True,
-        comment="Empty if the phase still goes on.",
+        comment=(
+            "Empty if the phase still goes on. Is ends on (spaceo:endsOn): The "
+            "day on which a phase ends. When only the month, year or decade is "
+            "known: its first day. Joins mart.dim_date on date_key, many rows "
+            "to one."
+        ),
         info={
             "role": "FOREIGN_KEY",
             "references": "Date",
             "referenced_table": "dim_date",
             "referenced_column": "date_key",
+            "means": {
+                "is": (
+                    "https://mluttikh.github.io/space-object-vocabulary/def/ont"
+                    "ology/endsOn"
+                ),
+            },
         },
     ),
     sa.Column(
@@ -898,10 +1356,12 @@ fct_phase = sa.Table(
         nullable=False,
         comment=(
             "The number in the catalogue with the number of the phase, as in "
-            "S00046-2."
+            "S00046-2. Is Identifier (dcterms:identifier): An unambiguous "
+            "reference to the resource within a given context."
         ),
         info={
             "role": "DEGENERATE_DIMENSION",
+            "means": {"is": "http://purl.org/dc/terms/identifier"},
         },
     ),
     sa.Column(
@@ -948,80 +1408,173 @@ fct_phase = sa.Table(
         "ended_with",
         sa.String(10),
         nullable=True,
-        comment="Empty if the phase still goes on.",
+        comment=(
+            "Empty if the phase still goes on. Close to: ends with "
+            "(spaceo:endsWith). Codes: decayed = Came down by itself; "
+            "deorbited = Was brought down; landed = Landed; docked = Docked, "
+            "or was caught; undocked = Undocking; released = Separation; "
+            "exploded = Break-up; collided = Collision; moved = Moved inside "
+            "or between ships; renamed = Got another name or owner; left = "
+            "Left the Earth; flew_again = Reflight; error = Never existed."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
             "codes": "PhaseEnd",
+            "means": {
+                "close": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/ontology/endsWith"
+                    ),
+                ],
+            },
         },
     ),
     sa.Column(
         "orbit_type",
         sa.String(4),
         nullable=True,
-        comment="Of the orbit that GCAT gives for the phase.",
+        comment=(
+            "Of the orbit that GCAT gives for the phase. Related to: has orbit "
+            "type (spaceo:hasOrbitType). Codes: LLEO = Lower low Earth orbit; "
+            "LEO = Upper low Earth orbit; MEO = Medium Earth orbit; GEO = "
+            "Geosynchronous orbit; HEO = Highly elliptical orbit; GTO = "
+            "Transfer orbit; VHEO = Very high Earth orbit; DSO = Deep space "
+            "orbit; CLO = Orbit around the Earth and the Moon; EEO = Path away "
+            "from the Earth; TA = Orbit that dips into the air; SO = Path that "
+            "comes down again; ATM = Path inside the air."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
             "codes": "OrbitTypeCode",
+            "means": {
+                "related": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/ontology/hasOrbitType"
+                    ),
+                ],
+            },
         },
     ),
     sa.Column(
         "began_known_to",
         sa.String(7),
         nullable=True,
-        comment="Of began_on.",
+        comment=(
+            "Of began_on. Close to: date known to the (spaceo:dateKnownToThe). "
+            "Codes: day = Day; month = Month; quarter = Quarter; year = Year; "
+            "decade = Decade."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
             "codes": "DatePrecision",
+            "means": {
+                "close": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/ontology/dateKnownToThe"
+                    ),
+                ],
+            },
         },
     ),
     sa.Column(
         "ended_known_to",
         sa.String(7),
         nullable=True,
-        comment="Of ended_on.",
+        comment=(
+            "Of ended_on. Close to: date known to the (spaceo:dateKnownToThe). "
+            "Codes: day = Day; month = Month; quarter = Quarter; year = Year; "
+            "decade = Decade."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
             "codes": "DatePrecision",
+            "means": {
+                "close": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/ontology/dateKnownToThe"
+                    ),
+                ],
+            },
         },
     ),
     sa.Column(
         "perigee",
         sa.Integer(),
         nullable=True,
-        comment="Below 0 for a path that ends on the ground.",
+        comment=(
+            "Below 0 for a path that ends on the ground. Same as: Perigee "
+            "(space:perigee). Unit: km. Do not sum."
+        ),
         info={
             "role": "MEASURE",
             "additivity": "NON_ADDITIVE",
             "unit": "km",
+            "means": {
+                "exact": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/perigee"
+                    ),
+                ],
+            },
         },
     ),
     sa.Column(
         "apogee",
         sa.Integer(),
         nullable=True,
-        comment="Empty if GCAT has none.",
+        comment=(
+            "Empty if GCAT has none. Same as: Apogee (space:apogee). Unit: km. "
+            "Do not sum."
+        ),
         info={
             "role": "MEASURE",
             "additivity": "NON_ADDITIVE",
             "unit": "km",
+            "means": {
+                "exact": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/apogee"
+                    ),
+                ],
+            },
         },
     ),
     sa.Column(
         "inclination",
         sa.Numeric(6, 2),
         nullable=True,
-        comment="0 stays above the equator.",
+        comment=(
+            "0 stays above the equator. Same as: Inclination "
+            "(space:inclination). Unit: deg. Do not sum."
+        ),
         info={
             "role": "MEASURE",
             "additivity": "NON_ADDITIVE",
             "unit": "deg",
             "minimum_value": 0,
             "maximum_value": 180,
+            "means": {
+                "exact": [
+                    (
+                        "https://mluttikh.github.io/space-object-vocabulary/def"
+                        "/inclination"
+                    ),
+                ],
+            },
         },
     ),
     comment=(
         "A period in which an object stays in the same state, such as in free "
-        "flight or docked. A phase without an end is what the object does now."
+        "flight or docked. A phase without an end is what the object does now. "
+        "Grain: one row per phase of an entry in the catalogue. Each row is "
+        "Phase (spaceo:Phase): A period in which a space object stays in the "
+        "same state, such as in free flight or docked."
     ),
     info={
         "role": "FACT",
@@ -1035,6 +1588,12 @@ fct_phase = sa.Table(
         ],
         "grain_statement": "one row per phase of an entry in the catalogue",
         "fact_type": "ACCUMULATING_SNAPSHOT",
+        "means": {
+            "is": (
+                "https://mluttikh.github.io/space-object-vocabulary/def/ontolog"
+                "y/Phase"
+            ),
+        },
     },
 )
 
@@ -1046,6 +1605,9 @@ fct_phase_owner = sa.Table(
         "owner_key",
         sa.Integer(),
         nullable=False,
+        comment=(
+            "Joins mart.dim_organization on organization_key, many rows to one."
+        ),
         info={
             "role": "FOREIGN_KEY",
             "references": "Organization",
@@ -1057,13 +1619,20 @@ fct_phase_owner = sa.Table(
         "phase_code",
         sa.String(20),
         nullable=False,
+        comment=(
+            "Is Identifier (dcterms:identifier): An unambiguous reference to "
+            "the resource within a given context."
+        ),
         info={
             "role": "DEGENERATE_DIMENSION",
+            "means": {"is": "http://purl.org/dc/terms/identifier"},
         },
     ),
     comment=(
         "Who an object belongs to during a phase. Some belong to two or three "
-        "organizations together."
+        "organizations together. Grain: one row per phase per owner. Each row "
+        "links phase_code to owner_key by belongs to (spaceo:belongsTo): The "
+        "organization that the space object belongs to during the phase."
     ),
     info={
         "role": "FACT",
@@ -1071,5 +1640,11 @@ fct_phase_owner = sa.Table(
         "unique_keys": [["phase_code", "owner_key"]],
         "grain_statement": "one row per phase per owner",
         "fact_type": "FACTLESS",
+        "means": {
+            "is": (
+                "https://mluttikh.github.io/space-object-vocabulary/def/ontolog"
+                "y/belongsTo"
+            ),
+        },
     },
 )
